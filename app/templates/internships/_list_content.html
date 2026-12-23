@@ -1,0 +1,279 @@
+<!-- Header -->
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Internship Portal</h1>
+    <p class="text-body-secondary small mb-0">
+      Discover opportunities, inspect skill match percentages, and track applications manually.
+      Listings marked <strong>DEMO</strong> are fictional samples.
+    </p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    {% if current_user.is_authenticated %}
+      <a class="btn btn-sm btn-cc-outline" href="{{ url_for('applications.index') }}">
+        <i class="bi bi-kanban me-1"></i>My Application Tracker
+      </a>
+      {% if current_user.is_admin %}
+        <a class="btn btn-sm btn-cc-primary" href="{{ url_for('admin_internships.create') }}">
+          <i class="bi bi-plus-lg me-1"></i>Add Listing
+        </a>
+      {% endif %}
+    {% else %}
+      <a class="btn btn-sm btn-cc-primary" href="{{ url_for('auth.login') }}">
+        <i class="bi bi-box-arrow-in-right me-1"></i>Sign in to match &amp; track
+      </a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Skill Matching Banner for Signed-in Students Without Skills -->
+{% if current_user.is_authenticated and not has_student_skills %}
+  <div class="alert alert-info d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2 mb-4">
+    <div class="small">
+      <i class="bi bi-lightbulb-fill me-1"></i>
+      Add your skills on your profile to unlock personalized match percentages and recommendations.
+    </div>
+    <a class="btn btn-sm btn-outline-primary flex-shrink-0" href="{{ url_for('profile.view_profile') }}">Add Skills</a>
+  </div>
+{% endif %}
+
+<!-- Search & Filters -->
+<form method="get" action="{{ url_for('internships.index') }}" class="cc-card p-3 p-md-4 mb-4" aria-label="Search and filter internships">
+  <div class="row g-3 align-items-end">
+    <div class="col-md-5 col-lg-4">
+      <label for="search-q" class="form-label small fw-semibold mb-1">Search</label>
+      <input
+        id="search-q"
+        type="search"
+        name="q"
+        value="{{ search_q }}"
+        class="form-control"
+        placeholder="Title, company, or skill..."
+      />
+    </div>
+    <div class="col-6 col-md-3 col-lg-2">
+      <label for="filter-mode" class="form-label small fw-semibold mb-1">Work Mode</label>
+      <select id="filter-mode" name="work_mode" class="form-select">
+        <option value="">All modes</option>
+        {% for mode in work_modes %}
+          <option value="{{ mode }}" {% if work_mode == mode %}selected{% endif %}>{{ mode }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <label for="filter-location" class="form-label small fw-semibold mb-1">Location</label>
+      <select id="filter-location" name="location" class="form-select">
+        <option value="">All locations</option>
+        {% for loc in location_options %}
+          <option value="{{ loc }}" {% if location == loc %}selected{% endif %}>{{ loc }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <label for="filter-skill" class="form-label small fw-semibold mb-1">Skill</label>
+      <select id="filter-skill" name="skill" class="form-select">
+        <option value="">All skills</option>
+        {% for sk in skill_options %}
+          <option value="{{ sk }}" {% if skill_filter|lower == sk|lower %}selected{% endif %}>{{ sk }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <label for="filter-stipend" class="form-label small fw-semibold mb-1">Stipend</label>
+      <select id="filter-stipend" name="stipend" class="form-select">
+        <option value="any" {% if stipend_filter == 'any' %}selected{% endif %}>Any stipend</option>
+        <option value="paid" {% if stipend_filter == 'paid' %}selected{% endif %}>Paid only</option>
+        <option value="10000" {% if stipend_filter == '10000' %}selected{% endif %}>₹10,000+</option>
+        <option value="15000" {% if stipend_filter == '15000' %}selected{% endif %}>₹15,000+</option>
+        <option value="unpaid" {% if stipend_filter == 'unpaid' %}selected{% endif %}>Unpaid / N/A</option>
+      </select>
+    </div>
+
+    <div class="col-6 col-md-4 col-lg-3">
+      <label for="filter-status" class="form-label small fw-semibold mb-1">Deadline Status</label>
+      <select id="filter-status" name="status" class="form-select">
+        <option value="all" {% if deadline_filter == 'all' %}selected{% endif %}>All listings</option>
+        <option value="open" {% if deadline_filter == 'open' %}selected{% endif %}>Open only</option>
+        <option value="expired" {% if deadline_filter == 'expired' %}selected{% endif %}>Expired only</option>
+      </select>
+    </div>
+    <div class="col-6 col-md-4 col-lg-3">
+      <label for="filter-sort" class="form-label small fw-semibold mb-1">Sort By</label>
+      <select id="filter-sort" name="sort" class="form-select">
+        <option value="latest" {% if sort_by == 'latest' %}selected{% endif %}>Latest listings</option>
+        <option value="deadline" {% if sort_by == 'deadline' %}selected{% endif %}>Nearest deadline</option>
+        {% if current_user.is_authenticated %}
+          <option value="match" {% if sort_by == 'match' %}selected{% endif %}>Best skill match</option>
+        {% endif %}
+      </select>
+    </div>
+    <div class="col-12 col-md-4 col-lg-6 d-flex gap-2 justify-content-md-end">
+      <button type="submit" class="btn btn-cc-primary px-4">
+        <i class="bi bi-funnel me-1"></i>Apply Filters
+      </button>
+      <a href="{{ url_for('internships.index') }}" class="btn btn-outline-secondary">Reset</a>
+    </div>
+  </div>
+</form>
+
+<!-- Results Count -->
+<div class="d-flex justify-content-between align-items-center mb-3 small text-body-secondary">
+  <span>
+    Showing <strong>{{ internships|length }}</strong> of <strong>{{ total_results }}</strong> matching internship{{ '' if total_results == 1 else 's' }}
+  </span>
+  {% if total_pages > 1 %}
+    <span>Page {{ page }} of {{ total_pages }}</span>
+  {% endif %}
+</div>
+
+<!-- Listings Grid -->
+{% if internships %}
+  <div class="row g-4 mb-4">
+    {% for item in internships %}
+      {% set match = match_map[item.id] %}
+      {% set app_row = user_applications.get(item.id) %}
+      <div class="col-md-6 col-xl-4">
+        <div class="cc-card cc-feature-card p-4 h-100 d-flex flex-column {% if item.is_expired %}opacity-75{% endif %}">
+          <!-- Top badges -->
+          <div class="d-flex flex-wrap gap-1 align-items-center justify-content-between mb-2">
+            <div class="d-flex flex-wrap gap-1">
+              {% if item.is_demo %}
+                <span class="badge text-bg-warning-subtle text-warning-emphasis border cc-demo-tag">DEMO</span>
+              {% endif %}
+              {% if item.is_expired %}
+                <span class="badge text-bg-danger-subtle text-danger border">Expired</span>
+              {% else %}
+                <span class="badge cc-badge-soft">{{ item.work_mode }}</span>
+              {% endif %}
+            </div>
+            {% if app_row %}
+              <span class="badge text-bg-primary-subtle text-primary border">{{ app_row.status }}</span>
+            {% endif %}
+          </div>
+
+          <h2 class="h6 fw-bold mb-1">
+            <a class="text-decoration-none text-reset" href="{{ url_for('internships.detail', internship_id=item.id) }}">
+              {{ item.title }}
+            </a>
+          </h2>
+          <div class="small text-body-secondary mb-2">{{ item.company }}</div>
+
+          <p class="small text-body-secondary mb-3" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
+            {{ item.description }}
+          </p>
+
+          <!-- Meta info -->
+          <div class="small text-body-secondary d-flex flex-wrap gap-x-3 gap-y-1 mb-3">
+            <span class="me-3"><i class="bi bi-geo-alt me-1"></i>{{ item.location }}</span>
+            <span class="me-3"><i class="bi bi-cash-stack me-1"></i>{{ item.stipend or 'Not listed' }}</span>
+            {% if item.duration %}
+              <span class="me-3"><i class="bi bi-clock me-1"></i>{{ item.duration }}</span>
+            {% endif %}
+            {% if item.deadline %}
+              <span class="{% if item.is_expired %}text-danger fw-semibold{% endif %}">
+                <i class="bi bi-calendar-event me-1"></i>Due {{ item.deadline.strftime('%d %b %Y') }}
+              </span>
+            {% endif %}
+          </div>
+
+          <!-- Required Skills -->
+          {% set req_skills = item.skills_list() %}
+          {% if req_skills %}
+            <div class="d-flex flex-wrap gap-1 mb-3">
+              {% for sk in req_skills %}
+                <span class="badge text-bg-body-tertiary border text-body fw-normal">{{ sk }}</span>
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          <!-- Skill Match (logged in) -->
+          {% if current_user.is_authenticated %}
+            <div class="p-2 rounded-3 bg-body-tertiary mb-3 small">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="fw-semibold">Skill Match</span>
+                {% if match.score is not none %}
+                  <span class="badge {{ match.badge_class }}">{{ match.score }}% · {{ match.label }}</span>
+                {% else %}
+                  <span class="badge {{ match.badge_class }}">{{ match.label }}</span>
+                {% endif %}
+              </div>
+              {% if match.score is not none and match.has_student_skills %}
+                <div class="progress" style="height: 5px;">
+                  <div class="progress-bar" style="width: {{ match.score }}%; background: var(--cc-gradient);"></div>
+                </div>
+              {% endif %}
+            </div>
+          {% endif %}
+
+          <!-- Actions -->
+          <div class="mt-auto pt-2 border-top d-flex flex-wrap gap-2 align-items-center justify-content-between">
+            <a class="btn btn-sm btn-cc-outline" href="{{ url_for('internships.detail', internship_id=item.id) }}">
+              View Details
+            </a>
+
+            {% if current_user.is_authenticated %}
+              <div class="d-flex gap-1">
+                {% if app_row and app_row.status == 'Saved' %}
+                  <form method="post" action="{{ url_for('internships.unsave', internship_id=item.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <input type="hidden" name="next" value="{{ request.full_path }}" />
+                    <button type="submit" class="btn btn-sm btn-outline-secondary" title="Unsave internship">
+                      <i class="bi bi-bookmark-fill text-primary"></i>
+                    </button>
+                  </form>
+                {% elif not app_row %}
+                  <form method="post" action="{{ url_for('internships.save', internship_id=item.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <input type="hidden" name="next" value="{{ request.full_path }}" />
+                    <button type="submit" class="btn btn-sm btn-outline-secondary" title="Save internship">
+                      <i class="bi bi-bookmark"></i>
+                    </button>
+                  </form>
+                {% endif %}
+
+                {% if item.is_expired and (not app_row or app_row.status == 'Saved') %}
+                  <button type="button" class="btn btn-sm btn-outline-danger" disabled>Expired</button>
+                {% elif app_row and app_row.status != 'Saved' %}
+                  <a class="btn btn-sm btn-outline-success" href="{{ url_for('applications.edit', application_id=app_row.id) }}">
+                    Track
+                  </a>
+                {% else %}
+                  <form method="post" action="{{ url_for('internships.mark_applied', internship_id=item.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <input type="hidden" name="next" value="{{ request.full_path }}" />
+                    <button type="submit" class="btn btn-sm btn-cc-primary">Mark Applied</button>
+                  </form>
+                {% endif %}
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <!-- Pagination -->
+  {% if total_pages > 1 %}
+    <nav aria-label="Internship pagination">
+      <ul class="pagination justify-content-center">
+        <li class="page-item {% if page <= 1 %}disabled{% endif %}">
+          <a class="page-link" href="{{ url_for('internships.index', page=page-1, **filter_args) if page > 1 else '#' }}">Previous</a>
+        </li>
+        {% for p in range(1, total_pages + 1) %}
+          <li class="page-item {% if p == page %}active{% endif %}">
+            <a class="page-link" href="{{ url_for('internships.index', page=p, **filter_args) }}">{{ p }}</a>
+          </li>
+        {% endfor %}
+        <li class="page-item {% if page >= total_pages %}disabled{% endif %}">
+          <a class="page-link" href="{{ url_for('internships.index', page=page+1, **filter_args) if page < total_pages else '#' }}">Next</a>
+        </li>
+      </ul>
+    </nav>
+  {% endif %}
+{% else %}
+  <div class="cc-card p-5 cc-empty-state">
+    <i class="bi bi-search d-block mb-2"></i>
+    <h2 class="h5 fw-bold">No internships match your filters</h2>
+    <p class="small mb-3">Try broadening your search keywords or resetting the filters.</p>
+    <a class="btn btn-cc-outline" href="{{ url_for('internships.index') }}">Clear All Filters</a>
+  </div>
+{% endif %}

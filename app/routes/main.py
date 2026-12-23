@@ -57,7 +57,7 @@ def health():
             {
                 "status": "ok" if db_status == "connected" else "error",
                 "app": "CampusConnect",
-                "phase": 1,
+                "phase": 2,
                 "database": db_status,
             }
         ),

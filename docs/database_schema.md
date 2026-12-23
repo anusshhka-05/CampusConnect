@@ -29,7 +29,7 @@ erDiagram
 | `skills` | Canonical catalog of technical/soft skills | Unique `name` |
 | `user_skills` | Maps users to skills with proficiency level | Unique `(user_id, skill_id)`; `proficiency IN ('Beginner', 'Intermediate', 'Advanced')` |
 | `internships` | Internship opportunity listings (`is_demo` flags fictional listings) | `work_mode IN ('Remote', 'Hybrid', 'On-site')`; FK `created_by_id -> users.id` (`SET NULL`) |
-| `applications` | Tracks each student's saved/applied internship status | Unique `(user_id, internship_id)` prevents duplicates; `status IN ('Saved', 'Applied', 'Interview', 'Selected', 'Rejected')` |
+| `applications` | Tracks each student's saved/applied internship status, notes, and dates | Unique `(user_id, internship_id)` prevents duplicates; `status IN ('Saved', 'Applied', 'Shortlisted', 'Interview Scheduled', 'Selected', 'Rejected')`; nullable `interview_date` |
 | `teams` | Hackathon/project teams with member limits | `max_members` between 2 and 10; FK `owner_id -> users.id` (`CASCADE`) |
 | `team_members` | Join requests and accepted memberships | Unique `(team_id, user_id)` prevents duplicates; `role IN ('Owner', 'Member')`; `status IN ('Pending', 'Accepted', 'Rejected')` |
 | `resources` | Uploaded study notes with safe UUID filenames | `semester` 1–8; unique `stored_filename`; `file_size >= 0`; FK `uploader_id -> users.id` (`SET NULL`) |
@@ -39,3 +39,7 @@ erDiagram
 ## Planned Additions (Later Phases)
 
 - Content report/moderation table (planned for Phase 4 / Phase 6 admin moderation of reported content).
+
+## Phase 2 SQLite Upgrade
+
+For an existing Phase 0/1 SQLite database, run `python scripts/migrate_phase2.py` after `scripts/init_db.py` and before seeding. The migration expands the application status check, maps legacy `Interview` values to `Interview Scheduled`, adds nullable `interview_date`, and verifies row counts and foreign keys before committing. It is idempotent and only supports local SQLite databases.

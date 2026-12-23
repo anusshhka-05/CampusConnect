@@ -129,12 +129,15 @@
         <div class="cc-card cc-feature-card p-4 h-100">
           <div class="d-flex justify-content-between align-items-start mb-3">
             <span class="cc-icon-box"><i class="bi bi-briefcase-fill"></i></span>
-            <span class="badge cc-badge-soft">Phase 2</span>
+            <span class="badge text-bg-success-subtle text-success border">Live</span>
           </div>
           <h3 class="h5 fw-bold">Internship Tracker</h3>
-          <p class="text-body-secondary small mb-0">
-            Search demo listings, save favorites, and track applications across Saved, Applied, Interview, Selected, and Rejected stages.
+          <p class="text-body-secondary small mb-3">
+            Search demo listings, view skill match percentages, save favorites, and track applications across 6 stages.
           </p>
+          <a class="small fw-semibold text-decoration-none" href="{{ url_for('internships.index') }}">
+            Browse internships <i class="bi bi-arrow-right ms-1"></i>
+          </a>
         </div>
       </div>
 

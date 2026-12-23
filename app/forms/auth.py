@@ -18,11 +18,12 @@ from wtforms.validators import (
     ValidationError,
 )
 
+from app.forms import make_choices
 from app.utils.validators import is_valid_email
 
-SEMESTER_CHOICES = [("", "Select semester (optional)")] + [
-    (str(n), f"Semester {n}") for n in range(1, 9)
-]
+SEMESTER_CHOICES = make_choices(
+    [("", "Select semester (optional)")] + [(str(n), f"Semester {n}") for n in range(1, 9)]
+)
 
 
 def _check_email_format(_form, field) -> None:

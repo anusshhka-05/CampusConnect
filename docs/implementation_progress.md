@@ -6,7 +6,7 @@ Last updated: 2026-12-23
 
 - [x] **Phase 0:** Project foundation and database configuration (committed: `36c9e5a`)
 - [x] **Phase 1:** Authentication, homepage, profile and dashboard
-- [ ] **Phase 2:** Internship portal and application tracker
+- [x] **Phase 2:** Internship portal and application tracker
 - [ ] **Phase 3:** Hackathon team finder
 - [ ] **Phase 4:** Study resources and events
 - [ ] **Phase 5:** AI career assistant
@@ -39,22 +39,32 @@ Last updated: 2026-12-23
 - Removed obsolete `app/templates/phase0_status.html`.
 - Added 13 Phase 1 automated tests (`tests/test_phase1_auth_profile_dashboard.py`) and updated 2 Phase 0 homepage/health assertions in `tests/test_phase0_foundation.py`.
 
+## Phase 2 — Completed Tasks
+
+- Added public internship search, work mode/location/skill/stipend/deadline filters, sorting, pagination, listing details, and inactive-listing visibility rules.
+- Added deterministic skill matching/recommendations, including common skill aliases and transparent matched/missing skill breakdowns.
+- Added CSRF-protected save/unsave and manual Applied actions; expired listings are blocked from new applications and external submission is explicitly left to the student.
+- Added an ownership-protected application tracker with status counts/chart, deadline reminders, status/date/note editing, and deletion.
+- Added admin-only create/edit/activate/deactivate internship listing routes and safe HTTP(S) external URL validation; deactivation preserves student records.
+- Added an idempotent SQLite Phase 2 migration with legacy `Interview` status conversion, `interview_date`, row-count preservation, and foreign-key verification.
+- Added Phase 2 regression tests and updated README/database schema documentation.
+
 ## Pending Tasks
 
-- Phases 2–7: Internships portal & tracker, hackathon team finder, study resources & college events, Gemini AI assistant with fallback, admin panel, reported content model, rate limiting, full architecture docs, and `render.yaml`.
+- Phases 3–7: Hackathon team finder, study resources & events, Gemini AI assistant with fallback, content moderation/rate limiting, full architecture docs, and `render.yaml`.
 
 ## Test Results
 
-- `pytest` (Phase 0 + Phase 1 suites): **26 passed, 23 warnings in 8.61s** (Python 3.14.3, pytest 8.4.2).
-  - Phase 0 regression (`tests/test_phase0_foundation.py`): **13/13 passed**.
-  - Phase 1 feature/security (`tests/test_phase1_auth_profile_dashboard.py`): **13/13 passed** (homepage, registration, role escalation prevention, validation, login/invalid/inactive, open-redirect prevention, protected routes, POST-only logout, profile editing + URL validation, skills CRUD + dedup, cross-user `403` authorization checks, dashboard + notifications, real CSRF token rejection, `404` page).
-- `run.py` seeded DB smoke test (CSRF login flow via `aarav.sharma@example.edu`):
-  `HOME: 200`, `REGISTER: 200`, `LOGIN_GET: 200`, `LOGIN_POST: 302 -> /dashboard/`, `DASH: 200 (DEMO_TAG=True, SAMPLE_TAG=True, CHART=True)`, `PROFILE: 200`, `PROFILE_EDIT: 200`, `HEALTH: 200 {'app': 'CampusConnect', 'database': 'connected', 'phase': 1, 'status': 'ok'}`.
+- `pytest` (all Phase 0–2 suites): **32 passed, 0 warnings in 8.48s** (Python 3.14.3, pytest 8.4.2).
+  - Phase 0 regression: **13/13 passed**; Phase 1 feature/security: **13/13 passed**.
+  - Phase 2 feature/database/security: **6/6 passed** (search/filter and inactive visibility, save/apply/expired rules, tracker ownership and updates, admin authorization and URL validation, skill ranking, and migration/idempotence).
+- Existing local SQLite database tested via a temporary copy: **2 application rows preserved**, `interview_date` present, no foreign-key errors; original database hash unchanged.
+- `scripts/migrate_phase2.py` applied to the existing local SQLite database: **2 application rows preserved**, `interview_date` present, no foreign-key errors; the migration was separately confirmed idempotent by automated test.
+- Existing migrated seeded-database smoke test: `/`, `/health`, `/internships/`, `/dashboard/`, `/profile/`, and `/applications/` returned **200**; student access to `/admin/internships/` returned **403**; health reported database connected and phase 2.
 
-## Known Limitations (Phase 1)
+## Known Limitations
 
-- WTForms `3.3.2` emits a `DeprecationWarning` for passing `SelectField` choices as tuples (scheduled for removal in WTForms `3.4`). Functional today; can be migrated to `SelectChoice` later.
 - Bootstrap 5, Bootstrap Icons, and Chart.js load from jsDelivr CDN; offline browsers will still see readable layout via local `style.css` without CDN icons/charts.
-- Sidebar items for Phases 2–5 are intentionally shown as non-clickable upcoming module labels (no dead buttons).
-- Rate limiting (for login/AI routes), admin panel UI, and content-reporting (`ContentReport`) table are planned for later phases.
+- Sidebar items for Phases 3–5 are intentionally shown as non-clickable upcoming module labels (no dead buttons).
+- Rate limiting and reported-content moderation are planned for later phases; Phase 2 includes internship listing administration only.
 - `gunicorn` and a PostgreSQL driver will be added in Phase 7 alongside `render.yaml`.

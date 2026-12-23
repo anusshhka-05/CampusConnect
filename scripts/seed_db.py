@@ -236,6 +236,66 @@ def seed_database(config_name: str | None = None) -> dict[str, int]:
                 "external_url": "https://example.com/demo-swe-intern",
                 "deadline": today + timedelta(days=32),
             },
+            {
+                "title": "[DEMO] Full-Stack Web Intern (Flask + JS)",
+                "company": "BrightPath Digital (Fictional)",
+                "location": "Pune (Sample)",
+                "work_mode": "Hybrid",
+                "stipend": "₹14,000 / month (Sample)",
+                "duration": "3 months",
+                "description": (
+                    "Fictional demo listing. Connect Flask APIs with responsive frontend "
+                    "components and improve accessibility across student dashboards."
+                ),
+                "required_skills": "Python, Flask, JavaScript, HTML/CSS, SQL",
+                "external_url": "https://example.com/demo-fullstack-intern",
+                "deadline": today + timedelta(days=20),
+            },
+            {
+                "title": "[DEMO] Open Source Documentation Contributor",
+                "company": "DevCommons Initiative (Fictional)",
+                "location": "Remote",
+                "work_mode": "Remote",
+                "stipend": "Unpaid (Sample)",
+                "duration": "6 weeks",
+                "description": (
+                    "Fictional unpaid learning listing. Write beginner-friendly guides, "
+                    "fix typos in README files, and review starter pull requests."
+                ),
+                "required_skills": "Git, HTML/CSS, Python",
+                "external_url": "https://example.com/demo-oss-contributor",
+                "deadline": today + timedelta(days=15),
+            },
+            {
+                "title": "[DEMO] UI/UX Product Design Intern",
+                "company": "Mosaic Studio (Fictional)",
+                "location": "Mumbai (Sample)",
+                "work_mode": "Hybrid",
+                "stipend": "₹11,000 / month (Sample)",
+                "duration": "2 months",
+                "description": (
+                    "Fictional demo listing. Create wireframes, color palettes, and "
+                    "mobile-first prototypes for student productivity tools."
+                ),
+                "required_skills": "UI/UX Design, HTML/CSS",
+                "external_url": "https://example.com/demo-uiux-intern",
+                "deadline": today + timedelta(days=9),
+            },
+            {
+                "title": "[DEMO] Cloud Basics Intern (Expired Sample)",
+                "company": "Skyline Systems (Fictional)",
+                "location": "Bengaluru (Sample)",
+                "work_mode": "On-site",
+                "stipend": "₹16,000 / month (Sample)",
+                "duration": "3 months",
+                "description": (
+                    "Fictional expired demo listing used to verify that CampusConnect "
+                    "clearly labels past deadlines and blocks new applications."
+                ),
+                "required_skills": "Python, Git, SQL",
+                "external_url": "https://example.com/demo-expired-intern",
+                "deadline": today - timedelta(days=10),
+            },
         ]
         demo_internships: list[Internship] = []
         for item in internship_data:

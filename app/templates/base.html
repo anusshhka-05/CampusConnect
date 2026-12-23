@@ -37,7 +37,7 @@
     <nav class="navbar navbar-expand-lg cc-navbar sticky-top" aria-label="Primary navigation">
       <div class="container-fluid px-3 px-lg-4">
         <div class="d-flex align-items-center gap-2">
-          {% if current_user.is_authenticated and request.endpoint and (request.endpoint.startswith('dashboard.') or request.endpoint.startswith('profile.')) %}
+          {% if current_user.is_authenticated and request.endpoint and (request.endpoint.startswith('dashboard.') or request.endpoint.startswith('profile.') or request.endpoint.startswith('internships.') or request.endpoint.startswith('applications.') or request.endpoint.startswith('admin_internships.')) %}
             <button
               class="btn btn-sm btn-outline-secondary d-lg-none"
               type="button"
@@ -77,7 +77,23 @@
                 Home
               </a>
             </li>
+            <li class="nav-item">
+              <a
+                class="nav-link {% if request.endpoint and request.endpoint.startswith('internships.') %}active fw-semibold{% endif %}"
+                href="{{ url_for('internships.index') }}"
+              >
+                Internships
+              </a>
+            </li>
             {% if current_user.is_authenticated %}
+              <li class="nav-item">
+                <a
+                  class="nav-link {% if request.endpoint and request.endpoint.startswith('applications.') %}active fw-semibold{% endif %}"
+                  href="{{ url_for('applications.index') }}"
+                >
+                  Applications
+                </a>
+              </li>
               <li class="nav-item">
                 <a
                   class="nav-link {% if request.endpoint == 'dashboard.index' %}active fw-semibold{% endif %}"
@@ -140,8 +156,8 @@
       </div>
     </nav>
 
-    <!-- Workspace Layout (Sidebar shown on Dashboard/Profile when signed in) -->
-    {% if current_user.is_authenticated and request.endpoint and (request.endpoint.startswith('dashboard.') or request.endpoint.startswith('profile.')) %}
+    <!-- Workspace Layout (Sidebar shown on workspace pages when signed in) -->
+    {% if current_user.is_authenticated and request.endpoint and (request.endpoint.startswith('dashboard.') or request.endpoint.startswith('profile.') or request.endpoint.startswith('internships.') or request.endpoint.startswith('applications.') or request.endpoint.startswith('admin_internships.')) %}
       <div class="cc-app-shell">
         <aside class="cc-sidebar d-none d-lg-flex flex-column p-3" aria-label="Student sidebar">
           {% include "partials/sidebar_nav.html" %}
@@ -189,7 +205,9 @@
           </div>
           <div class="d-flex align-items-center gap-3">
             <a class="link-secondary text-decoration-none" href="{{ url_for('main.index') }}">Home</a>
+            <a class="link-secondary text-decoration-none" href="{{ url_for('internships.index') }}">Internships</a>
             {% if current_user.is_authenticated %}
+              <a class="link-secondary text-decoration-none" href="{{ url_for('applications.index') }}">Applications</a>
               <a class="link-secondary text-decoration-none" href="{{ url_for('dashboard.index') }}">Dashboard</a>
               <a class="link-secondary text-decoration-none" href="{{ url_for('profile.view_profile') }}">Profile</a>
             {% else %}

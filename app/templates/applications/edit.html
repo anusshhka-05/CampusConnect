@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}Update Application — CampusConnect{% endblock %}
+
+{% block workspace_content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Update Application</h1>
+    <p class="text-body-secondary small mb-0">
+      {{ application.internship.title }} · {{ application.internship.company }}
+    </p>
+  </div>
+  <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('applications.index') }}">
+    <i class="bi bi-arrow-left me-1"></i>Back to Tracker
+  </a>
+</div>
+
+<div class="cc-card p-4" style="max-width: 720px;">
+  <form method="post" action="{{ url_for('applications.edit', application_id=application.id) }}" novalidate data-loading-form>
+    {{ form.hidden_tag() }}
+
+    <div class="mb-3">
+      {{ form.status.label(class="form-label fw-semibold small") }}
+      {{ form.status(class="form-select" + (" is-invalid" if form.status.errors else "")) }}
+      {% for error in form.status.errors %}
+        <div class="invalid-feedback">{{ error }}</div>
+      {% endfor %}
+    </div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-md-6">
+        {{ form.applied_date.label(class="form-label fw-semibold small") }}
+        {{ form.applied_date(class="form-control" + (" is-invalid" if form.applied_date.errors else ""), type="date") }}
+        {% for error in form.applied_date.errors %}
+          <div class="invalid-feedback">{{ error }}</div>
+        {% endfor %}
+      </div>
+      <div class="col-md-6">
+        {{ form.interview_date.label(class="form-label fw-semibold small") }}
+        {{ form.interview_date(class="form-control" + (" is-invalid" if form.interview_date.errors else ""), type="date") }}
+        {% for error in form.interview_date.errors %}
+          <div class="invalid-feedback">{{ error }}</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="mb-4">
+      {{ form.notes.label(class="form-label fw-semibold small") }}
+      {{ form.notes(class="form-control" + (" is-invalid" if form.notes.errors else "")) }}
+      {% for error in form.notes.errors %}
+        <div class="invalid-feedback">{{ error }}</div>
+      {% endfor %}
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-cc-primary px-4">
+          <i class="bi bi-check2-circle me-1"></i>Save Update
+        </button>
+        <a class="btn btn-outline-secondary" href="{{ url_for('applications.index') }}">Cancel</a>
+      </div>
+      <a class="small text-decoration-none" href="{{ url_for('internships.detail', internship_id=application.internship.id) }}">
+        View Listing Details <i class="bi bi-arrow-right"></i>
+      </a>
+    </div>
+  </form>
+</div>
+{% endblock %}

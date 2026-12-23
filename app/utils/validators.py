@@ -22,12 +22,12 @@ def is_valid_email(email: str | None) -> bool:
     return bool(cleaned and len(cleaned) <= 255 and _EMAIL_RE.match(cleaned))
 
 
-def is_safe_http_url(url: str | None) -> bool:
+def is_safe_http_url(url: str | None, max_length: int = 500) -> bool:
     """Allow only empty values or valid http/https URLs (blocks javascript: XSS)."""
     cleaned = (url or "").strip()
     if not cleaned:
         return True
-    if len(cleaned) > 255:
+    if len(cleaned) > max_length:
         return False
     parsed = urlparse(cleaned)
     return parsed.scheme in {"http", "https"} and bool(parsed.netloc)

@@ -14,6 +14,20 @@
       {% endif %}
     </a>
     <a
+      class="cc-nav-link {% if request.endpoint and request.endpoint.startswith('internships.') %}active{% endif %}"
+      href="{{ url_for('internships.index') }}"
+    >
+      <i class="bi bi-briefcase"></i>
+      <span>Internships</span>
+    </a>
+    <a
+      class="cc-nav-link {% if request.endpoint and request.endpoint.startswith('applications.') %}active{% endif %}"
+      href="{{ url_for('applications.index') }}"
+    >
+      <i class="bi bi-kanban"></i>
+      <span>Application Tracker</span>
+    </a>
+    <a
       class="cc-nav-link {% if request.endpoint == 'profile.view_profile' %}active{% endif %}"
       href="{{ url_for('profile.view_profile') }}"
     >
@@ -29,14 +43,25 @@
     </a>
   </nav>
 
+  {% if current_user.is_admin %}
+    <div class="text-uppercase text-body-secondary small fw-semibold px-2 mb-2" style="font-size: 0.72rem; letter-spacing: 0.05em;">
+      Administration
+    </div>
+    <nav class="d-flex flex-column gap-1 mb-4" aria-label="Admin menu">
+      <a
+        class="cc-nav-link {% if request.endpoint and request.endpoint.startswith('admin_internships.') %}active{% endif %}"
+        href="{{ url_for('admin_internships.index') }}"
+      >
+        <i class="bi bi-shield-lock"></i>
+        <span>Manage Internships</span>
+      </a>
+    </nav>
+  {% endif %}
+
   <div class="text-uppercase text-body-secondary small fw-semibold px-2 mb-2" style="font-size: 0.72rem; letter-spacing: 0.05em;">
     Upcoming Modules
   </div>
   <div class="d-flex flex-column gap-1 mb-4">
-    <div class="cc-nav-upcoming">
-      <span><i class="bi bi-briefcase me-2"></i>Internships</span>
-      <span class="badge text-bg-secondary-subtle border small">Phase 2</span>
-    </div>
     <div class="cc-nav-upcoming">
       <span><i class="bi bi-people me-2"></i>Team Finder</span>
       <span class="badge text-bg-secondary-subtle border small">Phase 3</span>

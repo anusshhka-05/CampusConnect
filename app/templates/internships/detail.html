@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}{{ internship.title }} — CampusConnect{% endblock %}
+
+{% block workspace_content %}
+  {% include "internships/_detail_content.html" %}
+{% endblock %}
+
+{% block content %}
+  <div class="container py-4">
+    {% include "partials/flash_messages.html" %}
+    {% include "internships/_detail_content.html" %}
+  </div>
+{% endblock %}

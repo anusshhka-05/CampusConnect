@@ -1,0 +1,208 @@
+<div class="mb-3">
+  <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('internships.index') }}">
+    <i class="bi bi-arrow-left me-1"></i>Back to Internships
+  </a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="cc-card p-4 p-md-5 mb-4">
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        {% if internship.is_demo %}
+          <span class="badge text-bg-warning-subtle text-warning-emphasis border cc-demo-tag">FICTIONAL DEMO LISTING</span>
+        {% endif %}
+        {% if not internship.is_active %}
+          <span class="badge text-bg-secondary border">Inactive / Archived</span>
+        {% endif %}
+        {% if internship.is_expired %}
+          <span class="badge text-bg-danger-subtle text-danger border">Deadline Passed (Expired)</span>
+        {% else %}
+          <span class="badge text-bg-success-subtle text-success border">Open</span>
+        {% endif %}
+        <span class="badge cc-badge-soft">{{ internship.work_mode }}</span>
+      </div>
+
+      <h1 class="h3 fw-bold mb-1">{{ internship.title }}</h1>
+      <p class="text-body-secondary mb-4">{{ internship.company }}</p>
+
+      <div class="row g-3 p-3 rounded-3 bg-body-tertiary mb-4 small">
+        <div class="col-6 col-md-3">
+          <div class="text-body-secondary">Location</div>
+          <div class="fw-semibold">{{ internship.location }}</div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="text-body-secondary">Stipend</div>
+          <div class="fw-semibold">{{ internship.stipend or 'Not listed' }}</div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="text-body-secondary">Duration</div>
+          <div class="fw-semibold">{{ internship.duration or 'Not listed' }}</div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="text-body-secondary">Deadline</div>
+          <div class="fw-semibold {% if internship.is_expired %}text-danger{% endif %}">
+            {{ internship.deadline.strftime('%d %b %Y') if internship.deadline else 'Rolling / None' }}
+          </div>
+        </div>
+      </div>
+
+      <h2 class="h5 fw-bold mb-2">About This Opportunity</h2>
+      <p class="text-body-secondary mb-4" style="white-space: pre-line;">{{ internship.description }}</p>
+
+      <h2 class="h5 fw-bold mb-2">Required Skills</h2>
+      {% set req_skills = internship.skills_list() %}
+      {% if req_skills %}
+        <div class="d-flex flex-wrap gap-2 mb-4">
+          {% for sk in req_skills %}
+            <span class="badge text-bg-body-tertiary border text-body px-3 py-2 fw-normal">{{ sk }}</span>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="small text-body-secondary mb-4">No specific required skills listed — open to all learners.</p>
+      {% endif %}
+
+      <div class="alert alert-light border small mb-0">
+        <i class="bi bi-info-circle-fill text-primary me-1"></i>
+        <strong>How tracking works:</strong> CampusConnect does <em>not</em> submit applications automatically to external companies.
+        Use the company link (if listed) to apply externally, then click <strong>Mark as Applied</strong> to record it in your tracker.
+      </div>
+    </div>
+  </div>
+
+  <!-- Sidebar Actions & Skill Match -->
+  <div class="col-lg-4">
+    <div class="cc-card p-4 mb-4">
+      <h2 class="h6 fw-bold mb-3">Application Actions</h2>
+
+      {% if current_user.is_authenticated %}
+        {% if application %}
+          <div class="p-3 rounded-3 bg-body-tertiary mb-3 small">
+            <div class="text-body-secondary mb-1">Current tracker status</div>
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="badge cc-badge-soft fs-6">{{ application.status }}</span>
+              <a class="fw-semibold text-decoration-none" href="{{ url_for('applications.edit', application_id=application.id) }}">
+                Edit notes
+              </a>
+            </div>
+          </div>
+        {% endif %}
+
+        {% if internship.external_url %}
+          <a
+            class="btn btn-cc-outline w-100 mb-2"
+            href="{{ internship.external_url }}"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <i class="bi bi-box-arrow-up-right me-1"></i>Open External Link
+          </a>
+        {% endif %}
+
+        {% if internship.is_expired and (not application or application.status == 'Saved') %}
+          <button type="button" class="btn btn-danger w-100 mb-2" disabled>
+            <i class="bi bi-calendar-x me-1"></i>Expired — Applications Closed
+          </button>
+        {% elif not internship.is_active %}
+          <button type="button" class="btn btn-secondary w-100 mb-2" disabled>
+            Listing Inactive
+          </button>
+        {% elif application and application.status != 'Saved' %}
+          <a class="btn btn-cc-primary w-100 mb-2" href="{{ url_for('applications.edit', application_id=application.id) }}">
+            <i class="bi bi-kanban me-1"></i>Update in Tracker
+          </a>
+        {% else %}
+          <form method="post" action="{{ url_for('internships.mark_applied', internship_id=internship.id) }}" data-loading-form>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="btn btn-cc-primary w-100 mb-2">
+              <i class="bi bi-check2-circle me-1"></i>Mark as Applied (Manual)
+            </button>
+          </form>
+        {% endif %}
+
+        {% if application and application.status == 'Saved' %}
+          <form method="post" action="{{ url_for('internships.unsave', internship_id=internship.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="btn btn-outline-secondary w-100">
+              <i class="bi bi-bookmark-fill text-primary me-1"></i>Saved (Click to Unsave)
+            </button>
+          </form>
+        {% elif not application and internship.is_active %}
+          <form method="post" action="{{ url_for('internships.save', internship_id=internship.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="btn btn-outline-secondary w-100">
+              <i class="bi bi-bookmark me-1"></i>Save for Later
+            </button>
+          </form>
+        {% endif %}
+      {% else %}
+        <p class="small text-body-secondary mb-3">
+          Sign in to see your skill match percentage, save this role, and track your application.
+        </p>
+        <a class="btn btn-cc-primary w-100 mb-2" href="{{ url_for('auth.login', next=request.path) }}">Sign In</a>
+        <a class="btn btn-cc-outline w-100" href="{{ url_for('auth.register') }}">Create Student Account</a>
+      {% endif %}
+
+      {% if current_user.is_authenticated and current_user.is_admin %}
+        <hr />
+        <a class="btn btn-sm btn-outline-dark w-100" href="{{ url_for('admin_internships.edit', internship_id=internship.id) }}">
+          <i class="bi bi-pencil-square me-1"></i>Edit as Admin
+        </a>
+      {% endif %}
+    </div>
+
+    <!-- Deterministic Skill Match Breakdown -->
+    {% if current_user.is_authenticated and match_result %}
+      <div class="cc-card p-4">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h2 class="h6 fw-bold mb-0">Your Skill Match</h2>
+          {% if match_result.score is not none %}
+            <span class="badge {{ match_result.badge_class }}">{{ match_result.score }}%</span>
+          {% else %}
+            <span class="badge {{ match_result.badge_class }}">{{ match_result.label }}</span>
+          {% endif %}
+        </div>
+
+        {% if not match_result.has_student_skills %}
+          <p class="small text-body-secondary mb-3">
+            You haven't added skills to your profile yet. Add them to calculate your match score.
+          </p>
+          <a class="btn btn-sm btn-cc-outline w-100" href="{{ url_for('profile.view_profile') }}">Add Profile Skills</a>
+        {% elif match_result.score is not none %}
+          <div class="progress mb-3" style="height: 8px;">
+            <div class="progress-bar" style="width: {{ match_result.score }}%; background: var(--cc-gradient);"></div>
+          </div>
+
+          <div class="small mb-2 fw-semibold text-success">
+            <i class="bi bi-check-circle me-1"></i>Matched ({{ match_result.matched_skills|length }})
+          </div>
+          {% if match_result.matched_skills %}
+            <div class="d-flex flex-wrap gap-1 mb-3">
+              {% for s in match_result.matched_skills %}
+                <span class="badge text-bg-success-subtle text-success border">{{ s }}</span>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="small text-body-secondary mb-3">None matched yet.</p>
+          {% endif %}
+
+          <div class="small mb-2 fw-semibold text-warning-emphasis">
+            <i class="bi bi-exclamation-circle me-1"></i>Missing / To Learn ({{ match_result.missing_skills|length }})
+          </div>
+          {% if match_result.missing_skills %}
+            <div class="d-flex flex-wrap gap-1 mb-2">
+              {% for s in match_result.missing_skills %}
+                <span class="badge text-bg-warning-subtle text-warning-emphasis border">{{ s }}</span>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="small text-success mb-2">You match every listed skill!</p>
+          {% endif %}
+
+          <p class="text-body-secondary mb-0" style="font-size: 0.78rem;">
+            Calculated deterministically from overlap between your profile skills and the required skills above. No AI API is required.
+          </p>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</div>

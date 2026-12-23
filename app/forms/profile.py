@@ -6,29 +6,34 @@ from flask_wtf import FlaskForm
 from wtforms import SelectField, StringField, SubmitField, TextAreaField
 from wtforms.validators import DataRequired, Length, Optional, ValidationError
 
+from app.forms import make_choices
 from app.utils.validators import is_safe_http_url
 
-PROFICIENCY_CHOICES = [
-    ("Beginner", "Beginner"),
-    ("Intermediate", "Intermediate"),
-    ("Advanced", "Advanced"),
-]
+PROFICIENCY_CHOICES = make_choices(
+    [
+        ("Beginner", "Beginner"),
+        ("Intermediate", "Intermediate"),
+        ("Advanced", "Advanced"),
+    ]
+)
 
-SEMESTER_CHOICES = [("", "Not specified")] + [
-    (str(n), f"Semester {n}") for n in range(1, 9)
-]
+SEMESTER_CHOICES = make_choices(
+    [("", "Not specified")] + [(str(n), f"Semester {n}") for n in range(1, 9)]
+)
 
-SKILL_CATEGORY_CHOICES = [
-    ("Programming", "Programming"),
-    ("Web", "Web"),
-    ("Data", "Data"),
-    ("Cloud", "Cloud"),
-    ("Design", "Design"),
-    ("Tools", "Tools"),
-    ("Core CS", "Core CS"),
-    ("Soft Skills", "Soft Skills"),
-    ("Other", "Other"),
-]
+SKILL_CATEGORY_CHOICES = make_choices(
+    [
+        ("Programming", "Programming"),
+        ("Web", "Web"),
+        ("Data", "Data"),
+        ("Cloud", "Cloud"),
+        ("Design", "Design"),
+        ("Tools", "Tools"),
+        ("Core CS", "Core CS"),
+        ("Soft Skills", "Soft Skills"),
+        ("Other", "Other"),
+    ]
+)
 
 
 def _check_safe_url(_form, field) -> None:

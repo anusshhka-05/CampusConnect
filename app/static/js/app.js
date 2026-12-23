@@ -114,7 +114,8 @@
             backgroundColor: [
               "#6366f1", // Saved (Indigo)
               "#7c3aed", // Applied (Purple)
-              "#f59e0b", // Interview (Amber)
+              "#0ea5e9", // Shortlisted (Sky)
+              "#f59e0b", // Interview Scheduled (Amber)
               "#10b981", // Selected (Emerald)
               "#ef4444", // Rejected (Red)
             ],

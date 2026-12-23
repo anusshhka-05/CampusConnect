@@ -10,16 +10,19 @@ from sqlalchemy import func
 
 from app.extensions import db
 from app.models import (
+    ACTIVE_APPLICATION_STATUSES,
     APPLICATION_STATUSES,
     Application,
     Event,
     Internship,
     Notification,
+    Skill,
     Team,
     TeamMember,
     UserSkill,
 )
 from app.routes.profile import _compute_profile_completion
+from app.services.matching import get_recommended_internships
 
 dashboard_bp = Blueprint("dashboard", __name__, url_prefix="/dashboard")
 
@@ -43,7 +46,16 @@ def index():
             status_counts[status] = int(count)
 
     total_applications = sum(status_counts.values())
-    active_applications = status_counts["Applied"] + status_counts["Interview"]
+    active_applications = sum(status_counts[s] for s in ACTIVE_APPLICATION_STATUSES)
+
+    # Tracked internship IDs (so recommendations exclude already-applied/saved roles)
+    tracked_ids = set(
+        db.session.scalars(
+            db.select(Application.internship_id).filter(
+                Application.user_id == current_user.id
+            )
+        ).all()
+    )
 
     # 2. Saved internships
     saved_applications = db.session.scalars(
@@ -70,7 +82,23 @@ def index():
         .limit(5)
     ).all()
 
-    # 4. Student's hackathon teams (memberships or owned)
+    # 4. Deterministic recommended internships based on student's skills
+    student_skill_names = db.session.scalars(
+        db.select(Skill.name)
+        .join(UserSkill, UserSkill.skill_id == Skill.id)
+        .filter(UserSkill.user_id == current_user.id)
+    ).all()
+    open_internships = db.session.scalars(
+        db.select(Internship).filter(Internship.is_active.is_(True))
+    ).all()
+    recommended = get_recommended_internships(
+        student_skill_names=student_skill_names,
+        internships=open_internships,
+        exclude_ids=tracked_ids,
+        limit=3,
+    )
+
+    # 5. Student's hackathon teams (memberships or owned)
     my_memberships = db.session.scalars(
         db.select(TeamMember)
         .join(Team)
@@ -79,7 +107,7 @@ def index():
         .limit(5)
     ).all()
 
-    # 5. Upcoming published college events
+    # 6. Upcoming published college events
     upcoming_events = db.session.scalars(
         db.select(Event)
         .filter(
@@ -90,7 +118,7 @@ def index():
         .limit(4)
     ).all()
 
-    # 6. Recent notifications
+    # 7. Recent notifications
     recent_notifications = db.session.scalars(
         db.select(Notification)
         .filter(Notification.user_id == current_user.id)
@@ -106,13 +134,8 @@ def index():
         or 0
     )
 
-    # 7. Profile completion & skill count
-    skill_count = (
-        db.session.scalar(
-            db.select(func.count(UserSkill.id)).filter_by(user_id=current_user.id)
-        )
-        or 0
-    )
+    # 8. Profile completion & skill count
+    skill_count = len(student_skill_names)
     completion_pct, missing_items = _compute_profile_completion(
         current_user, skill_count
     )
@@ -124,6 +147,8 @@ def index():
         active_applications=active_applications,
         saved_applications=saved_applications,
         upcoming_deadlines=upcoming_deadlines,
+        recommended_internships=recommended,
+        has_student_skills=bool(student_skill_names),
         my_memberships=my_memberships,
         upcoming_events=upcoming_events,
         recent_notifications=recent_notifications,

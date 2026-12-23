@@ -2,11 +2,22 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from app.extensions import db
 
-APPLICATION_STATUSES = ("Saved", "Applied", "Interview", "Selected", "Rejected")
+APPLICATION_STATUSES = (
+    "Saved",
+    "Applied",
+    "Shortlisted",
+    "Interview Scheduled",
+    "Selected",
+    "Rejected",
+)
+
+ACTIVE_APPLICATION_STATUSES = ("Applied", "Shortlisted", "Interview Scheduled")
+
+WORK_MODES = ("Remote", "Hybrid", "On-site")
 
 
 def _utc_now() -> datetime:
@@ -67,12 +78,17 @@ class Internship(db.Model):
             return []
         return [s.strip() for s in self.required_skills.split(",") if s.strip()]
 
+    @property
+    def is_expired(self) -> bool:
+        """Return True when the internship has a deadline strictly in the past."""
+        return bool(self.deadline and self.deadline < date.today())
+
     def __repr__(self) -> str:
         return f"<Internship id={self.id} title={self.title!r} company={self.company!r}>"
 
 
 class Application(db.Model):
-    """Tracks a student's saved or submitted application for an internship."""
+    """Tracks a student's saved or manually applied internship status."""
 
     __tablename__ = "applications"
     __table_args__ = (
@@ -82,7 +98,8 @@ class Application(db.Model):
             name="uq_user_internship_application",
         ),
         db.CheckConstraint(
-            "status IN ('Saved', 'Applied', 'Interview', 'Selected', 'Rejected')",
+            "status IN ('Saved', 'Applied', 'Shortlisted', "
+            "'Interview Scheduled', 'Selected', 'Rejected')",
             name="ck_applications_status",
         ),
     )
@@ -100,9 +117,10 @@ class Application(db.Model):
         nullable=False,
         index=True,
     )
-    status = db.Column(db.String(20), nullable=False, default="Saved", index=True)
+    status = db.Column(db.String(30), nullable=False, default="Saved", index=True)
     notes = db.Column(db.Text, nullable=True)
     applied_at = db.Column(db.DateTime(timezone=True), nullable=True)
+    interview_date = db.Column(db.Date, nullable=True)
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=_utc_now)
     updated_at = db.Column(
         db.DateTime(timezone=True),
@@ -113,6 +131,11 @@ class Application(db.Model):
 
     user = db.relationship("User", back_populates="applications")
     internship = db.relationship("Internship", back_populates="applications")
+
+    @property
+    def applied_date(self) -> date | None:
+        """Return the calendar date portion of applied_at for date inputs."""
+        return self.applied_at.date() if self.applied_at else None
 
     def __repr__(self) -> str:
         return (
