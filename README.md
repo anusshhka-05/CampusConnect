@@ -2,23 +2,29 @@
 
 CampusConnect is a beginner-friendly, modular Flask web application designed to help college students manage internships, hackathon teams, academic resources, college events, and career guidance in one place.
 
-> **Current Status:** Phase 0 (Project foundation and database configuration) complete. Features from Phases 1–7 are planned and not yet built.
+> **Current Status:** Phase 0 and Phase 1 complete. Phases 2–7 are planned and clearly labeled as upcoming.
 
-## Implemented (Phase 0)
+## Implemented (Phases 0–1)
 
+### Phase 0 — Foundation & Database
 - Flask application factory (`create_app`) in `app/__init__.py`
 - Environment-based configuration classes (`DevelopmentConfig`, `TestingConfig`, `ProductionConfig`) in `app/config.py`
 - Shared Flask extensions (`db`, `login_manager`, `csrf`) in `app/extensions.py`
 - Ten relational SQLAlchemy models with foreign keys, check constraints, unique constraints, and UTC timestamps in `app/models/`
 - SQLite foreign key enforcement (`PRAGMA foreign_keys=ON`)
-- Minimal Phase 0 landing status page (`/`) and JSON database health check (`/health`)
-- Database initialization script (`scripts/init_db.py`) and idempotent fictional demo seed script (`scripts/seed_db.py`)
-- Automated Phase 0 Pytest suite (`tests/test_phase0_foundation.py`)
+- Database initialization script (`scripts/init_db.py`) and idempotent demo seed script (`scripts/seed_db.py`, blocked in production)
 - GitHub Actions CI workflow (`.github/workflows/ci.yml`)
 
-## Planned (Phases 1–7)
+### Phase 1 — Homepage, Auth, Profile & Dashboard
+- Modern responsive homepage (`/`) with live database snapshot counts
+- Student registration (`/auth/register`) with server-side validation, duplicate email protection, Werkzeug password hashing, and forced `student` role
+- Secure login (`/auth/login`) with generic error messages, inactive-account check, open-redirect protection, and CSRF-protected POST logout (`/auth/logout`)
+- Student profile view (`/profile/`), edit (`/profile/edit`) with safe `http`/`https` URL validation, profile completion meter, and full skills CRUD (`/profile/skills/...`) with ownership checks
+- Personalized student dashboard (`/dashboard/`) powered by real database records: KPI cards, Chart.js application breakdown chart, saved internships (`[DEMO]`), upcoming deadlines, teams, upcoming events (`[SAMPLE]`), and notifications with mark-read controls
+- Responsive Bootstrap 5 UI with purple/indigo accent palette, mobile offcanvas sidebar, light/dark theme toggle, accessible forms, empty states, loading states, and custom error pages (`400`/CSRF, `403`, `404`, `500`)
 
-- **Phase 1:** Authentication (register/login/logout), polished homepage, student profile, and personalized dashboard with Chart.js
+## Planned (Phases 2–7)
+
 - **Phase 2:** Internship portal, search/filtering, save/unsave, and application tracker
 - **Phase 3:** Hackathon team finder, join requests, and owner accept/reject workflows
 - **Phase 4:** Study resources (validated upload/download, safe filenames) and college events
@@ -41,7 +47,7 @@ CampusConnect is a beginner-friendly, modular Flask web application designed to 
    python -m pip install -r requirements.txt
    ```
 
-3. **Create your local `.env` file:**
+3. **Create your local `.env` file (optional for local dev):**
 
    ```powershell
    Copy-Item .env.example .env
@@ -49,7 +55,7 @@ CampusConnect is a beginner-friendly, modular Flask web application designed to 
 
    Edit `.env` and set a strong `SECRET_KEY`. Never commit `.env`.
 
-4. **Initialize and seed the SQLite database (with clearly labeled fictional demo data):**
+4. **Initialize and seed the SQLite database (fictional demo data):**
 
    ```powershell
    python scripts/init_db.py
@@ -62,7 +68,7 @@ CampusConnect is a beginner-friendly, modular Flask web application designed to 
    python run.py
    ```
 
-   Open `http://127.0.0.1:5000` (status page) or `http://127.0.0.1:5000/health` (JSON health check).
+   Open `http://127.0.0.1:5000` in your browser.
 
 6. **Run automated tests:**
 

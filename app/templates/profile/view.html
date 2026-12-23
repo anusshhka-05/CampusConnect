@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+
+{% block title %}My Profile — CampusConnect{% endblock %}
+
+{% block workspace_content %}
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">My Profile &amp; Skills</h1>
+    <p class="text-body-secondary small mb-0">Keep your academic details and skill stack up to date.</p>
+  </div>
+  <a class="btn btn-cc-primary" href="{{ url_for('profile.edit_profile') }}">
+    <i class="bi bi-pencil-square me-1"></i>Edit Profile
+  </a>
+</div>
+
+<div class="row g-4">
+  <!-- Profile Summary Column -->
+  <div class="col-lg-5">
+    <div class="cc-card p-4 mb-4">
+      <div class="d-flex align-items-center gap-3 mb-3">
+        <span class="cc-avatar">{{ current_user.full_name[:1]|upper }}</span>
+        <div class="min-w-0">
+          <h2 class="h5 fw-bold mb-0 text-truncate">{{ current_user.full_name }}</h2>
+          <div class="small text-body-secondary text-truncate">{{ current_user.email }}</div>
+          <div class="mt-1 d-flex gap-1 flex-wrap">
+            <span class="badge cc-badge-soft">{{ current_user.role|capitalize }}</span>
+            {% if current_user.semester %}
+              <span class="badge text-bg-secondary-subtle border">Semester {{ current_user.semester }}</span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <dl class="row small mb-3">
+        <dt class="col-4 text-body-secondary">Branch</dt>
+        <dd class="col-8 mb-2">{{ current_user.branch or 'Not added yet' }}</dd>
+
+        <dt class="col-4 text-body-secondary">Interests</dt>
+        <dd class="col-8 mb-2">{{ current_user.interests or 'Not added yet' }}</dd>
+
+        <dt class="col-4 text-body-secondary">Member since</dt>
+        <dd class="col-8 mb-0">{{ current_user.created_at.strftime('%d %b %Y') }}</dd>
+      </dl>
+
+      <div class="border-top pt-3 mb-3">
+        <h3 class="h6 fw-semibold mb-1">About Me</h3>
+        <p class="small text-body-secondary mb-0">
+          {{ current_user.bio or 'No bio yet. Click "Edit Profile" to tell teammates and recruiters what you are building.' }}
+        </p>
+      </div>
+
+      <div class="d-flex flex-wrap gap-2">
+        {% if current_user.github_url %}
+          <a
+            class="btn btn-sm btn-outline-secondary"
+            href="{{ current_user.github_url }}"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <i class="bi bi-github me-1"></i>GitHub
+          </a>
+        {% endif %}
+        {% if current_user.linkedin_url %}
+          <a
+            class="btn btn-sm btn-outline-primary"
+            href="{{ current_user.linkedin_url }}"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <i class="bi bi-linkedin me-1"></i>LinkedIn
+          </a>
+        {% endif %}
+        {% if not current_user.github_url and not current_user.linkedin_url %}
+          <span class="small text-body-secondary">
+            <i class="bi bi-link-45deg me-1"></i>No social links added yet.
+          </span>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Profile Completion Card -->
+    <div class="cc-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h3 class="h6 fw-bold mb-0">Profile Completion</h3>
+        <span class="fw-bold small text-primary">{{ completion_pct }}%</span>
+      </div>
+      <div class="progress mb-3" style="height: 8px;" role="progressbar" aria-valuenow="{{ completion_pct }}" aria-valuemin="0" aria-valuemax="100">
+        <div class="progress-bar" style="width: {{ completion_pct }}%; background: var(--cc-gradient);"></div>
+      </div>
+      {% if missing_items %}
+        <div class="small text-body-secondary mb-1 fw-semibold">Still to add:</div>
+        <ul class="small text-body-secondary mb-0 ps-3">
+          {% for item in missing_items %}
+            <li>{{ item }}</li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="small text-success mb-0">
+          <i class="bi bi-check-circle-fill me-1"></i>Awesome! Your profile is 100% complete.
+        </p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Skills Management Column -->
+  <div class="col-lg-7">
+    <div class="cc-card p-4 mb-4">
+      <h2 class="h5 fw-bold mb-1">Add a Skill</h2>
+      <p class="small text-body-secondary mb-3">
+        Pick from existing suggestions or type a new skill name (duplicates are prevented automatically).
+      </p>
+      <form method="post" action="{{ url_for('profile.add_skill') }}" class="row g-2 align-items-end">
+        {{ add_skill_form.hidden_tag() }}
+        <div class="col-md-5">
+          {{ add_skill_form.skill_name.label(class="form-label small fw-semibold") }}
+          {{ add_skill_form.skill_name(class="form-control") }}
+          <datalist id="skill-suggestions">
+            {% for skill in all_skills %}
+              <option value="{{ skill.name }}"></option>
+            {% endfor %}
+          </datalist>
+        </div>
+        <div class="col-sm-6 col-md-3">
+          {{ add_skill_form.category.label(class="form-label small fw-semibold") }}
+          {{ add_skill_form.category(class="form-select") }}
+        </div>
+        <div class="col-sm-6 col-md-2">
+          {{ add_skill_form.proficiency.label(class="form-label small fw-semibold") }}
+          {{ add_skill_form.proficiency(class="form-select") }}
+        </div>
+        <div class="col-md-2 d-grid">
+          <button type="submit" class="btn btn-cc-primary">
+            <i class="bi bi-plus-lg"></i> Add
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <div class="cc-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h5 fw-bold mb-0">My Skills</h2>
+        <span class="badge cc-badge-soft">{{ user_skills|length }} added</span>
+      </div>
+
+      {% if user_skills %}
+        <div class="list-group list-group-flush">
+          {% for us in user_skills %}
+            {% set uform = update_forms[us.id] %}
+            <div class="list-group-item px-0 py-3 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 bg-transparent">
+              <div>
+                <div class="fw-semibold">{{ us.skill.name }}</div>
+                <div class="small text-body-secondary">
+                  {{ us.skill.category or 'General' }} ·
+                  <span class="{% if us.proficiency == 'Advanced' %}text-success{% elif us.proficiency == 'Intermediate' %}text-primary{% else %}text-body-secondary{% endif %} fw-medium">
+                    {{ us.proficiency }}
+                  </span>
+                </div>
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                <form method="post" action="{{ url_for('profile.update_skill', user_skill_id=us.id) }}" class="d-flex align-items-center gap-1">
+                  {{ uform.hidden_tag() }}
+                  {{ uform.proficiency(class="form-select form-select-sm", style="width: auto;", **{"aria-label": "Proficiency for " ~ us.skill.name}) }}
+                  <button type="submit" class="btn btn-sm btn-outline-primary" title="Save proficiency">
+                    <i class="bi bi-check-lg"></i>
+                  </button>
+                </form>
+                <form method="post" action="{{ url_for('profile.delete_skill', user_skill_id=us.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <button
+                    type="submit"
+                    class="btn btn-sm btn-outline-danger"
+                    title="Remove {{ us.skill.name }}"
+                    aria-label="Remove {{ us.skill.name }}"
+                  >
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </form>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="cc-empty-state">
+          <i class="bi bi-tools d-block mb-2"></i>
+          <h3 class="h6 fw-semibold">No skills added yet</h3>
+          <p class="small mb-0">Add languages, frameworks, or design tools above so teammates can see your strengths.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -6,8 +6,10 @@ import os
 from pathlib import Path
 
 from dotenv import load_dotenv
-from flask import Flask
-from sqlalchemy import Engine, event
+from flask import Flask, render_template
+from flask_login import current_user
+from flask_wtf.csrf import CSRFError
+from sqlalchemy import Engine, event, func
 
 from app.config import CONFIG_BY_NAME
 from app.extensions import csrf, db, login_manager
@@ -58,7 +60,7 @@ def create_app(config_name: str | None = None) -> Flask:
 
     # Import models so SQLAlchemy registers every table before create_all()
     from app import models  # noqa: F401
-    from app.models import User
+    from app.models import Notification, User
 
     @login_manager.user_loader
     def load_user(user_id: str) -> User | None:
@@ -68,9 +70,83 @@ def create_app(config_name: str | None = None) -> Flask:
         except (TypeError, ValueError):
             return None
 
-    # Register blueprints (more blueprints will be added in Phases 1-5)
+    @app.context_processor
+    def inject_nav_context() -> dict[str, int]:
+        """Provide live unread notification badge count to all templates."""
+        if current_user.is_authenticated:
+            unread = (
+                db.session.scalar(
+                    db.select(func.count(Notification.id)).filter_by(
+                        user_id=current_user.id, is_read=False
+                    )
+                )
+                or 0
+            )
+            return {"unread_notifications_count": unread}
+        return {"unread_notifications_count": 0}
+
+    # Register blueprints (more blueprints will be added in Phases 2-5)
+    from app.routes.auth import auth_bp
+    from app.routes.dashboard import dashboard_bp
     from app.routes.main import main_bp
+    from app.routes.profile import profile_bp
 
     app.register_blueprint(main_bp)
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(profile_bp)
+    app.register_blueprint(dashboard_bp)
+
+    # Clean, user-friendly error pages (never expose internal tracebacks)
+    @app.errorhandler(CSRFError)
+    def handle_csrf_error(_error):
+        return (
+            render_template(
+                "errors/error.html",
+                code=400,
+                title="Security Check Failed",
+                message=(
+                    "Your session or form security token expired. Please go back, "
+                    "refresh the page, and submit the form again."
+                ),
+            ),
+            400,
+        )
+
+    @app.errorhandler(403)
+    def handle_forbidden(_error):
+        return (
+            render_template(
+                "errors/error.html",
+                code=403,
+                title="Access Denied",
+                message="You do not have permission to view or modify this item.",
+            ),
+            403,
+        )
+
+    @app.errorhandler(404)
+    def handle_not_found(_error):
+        return (
+            render_template(
+                "errors/error.html",
+                code=404,
+                title="Page Not Found",
+                message="We could not find the page or resource you requested.",
+            ),
+            404,
+        )
+
+    @app.errorhandler(500)
+    def handle_server_error(_error):
+        db.session.rollback()
+        return (
+            render_template(
+                "errors/error.html",
+                code=500,
+                title="Something Went Wrong",
+                message="An unexpected error occurred on our side. Please try again shortly.",
+            ),
+            500,
+        )
 
     return app

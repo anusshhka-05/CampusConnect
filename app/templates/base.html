@@ -1,55 +1,212 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-bs-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{% block title %}CampusConnect — Smart Student Ecosystem{% endblock %}</title>
-    <style>
-      body {
-        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-        margin: 0;
-        padding: 2rem;
-        background: #f5f3ff;
-        color: #1e1b4b;
-        line-height: 1.6;
-      }
-      .card {
-        max-width: 720px;
-        margin: 2rem auto;
-        padding: 2rem;
-        background: #ffffff;
-        border-radius: 12px;
-        border: 1px solid #ddd6fe;
-        box-shadow: 0 4px 16px rgba(79, 70, 229, 0.08);
-      }
-      .badge {
-        display: inline-block;
-        padding: 0.25rem 0.65rem;
-        font-size: 0.85rem;
-        font-weight: 600;
-        color: #4f46e5;
-        background: #eef2ff;
-        border-radius: 999px;
-      }
-      ul.tables {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-        gap: 0.5rem;
-        list-style: none;
-        padding: 0;
-      }
-      ul.tables li {
-        background: #f5f3ff;
-        padding: 0.4rem 0.75rem;
-        border-radius: 6px;
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 0.9rem;
-      }
-    </style>
+    <meta
+      name="description"
+      content="CampusConnect helps college students manage profiles, internships, hackathon teams, study resources, and college events."
+    />
+    <!-- Apply saved theme early to reduce flicker -->
+    <script>
+      try {
+        const t = localStorage.getItem("campusconnect-theme");
+        if (t === "dark" || t === "light") {
+          document.documentElement.setAttribute("data-bs-theme", t);
+        }
+      } catch (_e) {}
+    </script>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+      crossorigin="anonymous"
+    />
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+      rel="stylesheet"
+      crossorigin="anonymous"
+    />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+    {% block head_extra %}{% endblock %}
   </head>
   <body>
-    <main class="card">
-      {% block content %}{% endblock %}
-    </main>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <!-- Top Navigation Bar -->
+    <nav class="navbar navbar-expand-lg cc-navbar sticky-top" aria-label="Primary navigation">
+      <div class="container-fluid px-3 px-lg-4">
+        <div class="d-flex align-items-center gap-2">
+          {% if current_user.is_authenticated and request.endpoint and (request.endpoint.startswith('dashboard.') or request.endpoint.startswith('profile.')) %}
+            <button
+              class="btn btn-sm btn-outline-secondary d-lg-none"
+              type="button"
+              data-bs-toggle="offcanvas"
+              data-bs-target="#mobileSidebar"
+              aria-controls="mobileSidebar"
+              aria-label="Open workspace navigation"
+            >
+              <i class="bi bi-list fs-5"></i>
+            </button>
+          {% endif %}
+          <a class="navbar-brand d-flex align-items-center gap-2 fw-bold mb-0" href="{{ url_for('main.index') }}">
+            <span class="cc-brand-icon" aria-hidden="true"><i class="bi bi-mortarboard-fill"></i></span>
+            <span>CampusConnect</span>
+          </a>
+        </div>
+
+        <button
+          class="navbar-toggler"
+          type="button"
+          data-bs-toggle="collapse"
+          data-bs-target="#topNavbarMenu"
+          aria-controls="topNavbarMenu"
+          aria-expanded="false"
+          aria-label="Toggle navigation"
+        >
+          <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="topNavbarMenu">
+          <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3 gap-lg-1">
+            <li class="nav-item">
+              <a
+                class="nav-link {% if request.endpoint == 'main.index' %}active fw-semibold{% endif %}"
+                href="{{ url_for('main.index') }}"
+              >
+                Home
+              </a>
+            </li>
+            {% if current_user.is_authenticated %}
+              <li class="nav-item">
+                <a
+                  class="nav-link {% if request.endpoint == 'dashboard.index' %}active fw-semibold{% endif %}"
+                  href="{{ url_for('dashboard.index') }}"
+                >
+                  Dashboard
+                  {% if unread_notifications_count > 0 %}
+                    <span class="badge rounded-pill bg-danger ms-1">{{ unread_notifications_count }}</span>
+                  {% endif %}
+                </a>
+              </li>
+              <li class="nav-item">
+                <a
+                  class="nav-link {% if request.endpoint and request.endpoint.startswith('profile.') %}active fw-semibold{% endif %}"
+                  href="{{ url_for('profile.view_profile') }}"
+                >
+                  My Profile
+                </a>
+              </li>
+            {% else %}
+              <li class="nav-item">
+                <a class="nav-link" href="{{ url_for('main.index') }}#features">Features</a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link" href="{{ url_for('main.index') }}#how-it-works">How It Works</a>
+              </li>
+            {% endif %}
+          </ul>
+
+          <div class="d-flex align-items-center gap-2 mt-2 mt-lg-0">
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-secondary rounded-circle d-inline-flex align-items-center justify-content-center"
+              style="width: 34px; height: 34px;"
+              data-theme-toggle
+              aria-label="Switch theme"
+            >
+              <i class="bi bi-moon-stars-fill"></i>
+            </button>
+
+            {% if current_user.is_authenticated %}
+              <span class="small text-body-secondary d-none d-xl-inline me-1">
+                {{ current_user.full_name }}
+                {% if current_user.is_admin %}
+                  <span class="badge cc-badge-soft ms-1">Admin</span>
+                {% endif %}
+              </span>
+              <form method="post" action="{{ url_for('auth.logout') }}" class="d-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit" class="btn btn-sm btn-outline-danger">
+                  <i class="bi bi-box-arrow-right me-1"></i>Sign Out
+                </button>
+              </form>
+            {% else %}
+              <a class="btn btn-sm btn-cc-outline px-3" href="{{ url_for('auth.login') }}">Sign In</a>
+              <a class="btn btn-sm btn-cc-primary px-3" href="{{ url_for('auth.register') }}">Get Started</a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Workspace Layout (Sidebar shown on Dashboard/Profile when signed in) -->
+    {% if current_user.is_authenticated and request.endpoint and (request.endpoint.startswith('dashboard.') or request.endpoint.startswith('profile.')) %}
+      <div class="cc-app-shell">
+        <aside class="cc-sidebar d-none d-lg-flex flex-column p-3" aria-label="Student sidebar">
+          {% include "partials/sidebar_nav.html" %}
+        </aside>
+
+        <!-- Mobile Offcanvas Sidebar -->
+        <div
+          class="offcanvas offcanvas-start"
+          tabindex="-1"
+          id="mobileSidebar"
+          aria-labelledby="mobileSidebarLabel"
+        >
+          <div class="offcanvas-header border-bottom">
+            <h5 class="offcanvas-title fw-bold d-flex align-items-center gap-2" id="mobileSidebarLabel">
+              <span class="cc-brand-icon" aria-hidden="true"><i class="bi bi-mortarboard-fill"></i></span>
+              CampusConnect
+            </h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body p-3">
+            {% include "partials/sidebar_nav.html" %}
+          </div>
+        </div>
+
+        <main id="main-content" class="flex-grow-1 p-3 p-lg-4">
+          <div class="container-fluid px-0">
+            {% include "partials/flash_messages.html" %}
+            {% block workspace_content %}{% endblock %}
+          </div>
+        </main>
+      </div>
+    {% else %}
+      <main id="main-content" class="flex-grow-1">
+        {% block content %}{% endblock %}
+      </main>
+    {% endif %}
+
+    <!-- Footer -->
+    <footer class="cc-footer py-4">
+      <div class="container-fluid px-3 px-lg-4">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 small text-body-secondary">
+          <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-mortarboard-fill text-primary"></i>
+            <span><strong>CampusConnect</strong> — Smart Student Ecosystem (Portfolio Project)</span>
+          </div>
+          <div class="d-flex align-items-center gap-3">
+            <a class="link-secondary text-decoration-none" href="{{ url_for('main.index') }}">Home</a>
+            {% if current_user.is_authenticated %}
+              <a class="link-secondary text-decoration-none" href="{{ url_for('dashboard.index') }}">Dashboard</a>
+              <a class="link-secondary text-decoration-none" href="{{ url_for('profile.view_profile') }}">Profile</a>
+            {% else %}
+              <a class="link-secondary text-decoration-none" href="{{ url_for('auth.login') }}">Sign In</a>
+              <a class="link-secondary text-decoration-none" href="{{ url_for('auth.register') }}">Register</a>
+            {% endif %}
+            <a class="link-secondary text-decoration-none" href="{{ url_for('main.health') }}">Status</a>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <script
+      src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+      crossorigin="anonymous"
+    ></script>
+    {% block scripts_extra %}{% endblock %}
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
   </body>
 </html>

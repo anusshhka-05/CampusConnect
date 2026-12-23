@@ -1,21 +1,44 @@
-"""Core public and health-check routes (Phase 0 foundation)."""
+"""Core public homepage and health-check routes."""
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
+
 from flask import Blueprint, jsonify, render_template
-from sqlalchemy import inspect, text
+from sqlalchemy import func, text
 
 from app.extensions import db
+from app.models import Event, Internship, Team, User
 
 main_bp = Blueprint("main", __name__)
 
 
 @main_bp.route("/")
 def index():
-    """Minimal Phase 0 landing status page (replaced by full homepage in Phase 1)."""
-    inspector = inspect(db.engine)
-    tables = sorted(inspector.get_table_names())
-    return render_template("phase0_status.html", table_count=len(tables), tables=tables)
+    """Render the responsive CampusConnect homepage with live summary counts."""
+    now = datetime.now(timezone.utc)
+    stats = {
+        "students": db.session.scalar(
+            db.select(func.count(User.id)).filter_by(role="student")
+        )
+        or 0,
+        "internships": db.session.scalar(
+            db.select(func.count(Internship.id)).filter_by(is_active=True)
+        )
+        or 0,
+        "teams": db.session.scalar(
+            db.select(func.count(Team.id)).filter_by(is_open=True)
+        )
+        or 0,
+        "events": db.session.scalar(
+            db.select(func.count(Event.id)).filter(
+                Event.is_published.is_(True),
+                Event.event_date >= now,
+            )
+        )
+        or 0,
+    }
+    return render_template("index.html", stats=stats)
 
 
 @main_bp.route("/health")
@@ -34,7 +57,7 @@ def health():
             {
                 "status": "ok" if db_status == "connected" else "error",
                 "app": "CampusConnect",
-                "phase": 0,
+                "phase": 1,
                 "database": db_status,
             }
         ),

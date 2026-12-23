@@ -4,8 +4,8 @@ Last updated: 2026-12-23
 
 ## Phase Checklist
 
-- [x] **Phase 0:** Project foundation and database configuration
-- [ ] **Phase 1:** Authentication, homepage, profile and dashboard
+- [x] **Phase 0:** Project foundation and database configuration (committed: `36c9e5a`)
+- [x] **Phase 1:** Authentication, homepage, profile and dashboard
 - [ ] **Phase 2:** Internship portal and application tracker
 - [ ] **Phase 3:** Hackathon team finder
 - [ ] **Phase 4:** Study resources and events
@@ -26,34 +26,35 @@ Last updated: 2026-12-23
 - Added `.gitignore`, `.env.example`, `requirements.txt`, `pytest.ini`, `LICENSE`, `README.md`, `docs/database_schema.md`, and `.github/workflows/ci.yml`.
 - Created Phase 0 automated test suite (`tests/conftest.py`, `tests/test_phase0_foundation.py`).
 
+## Phase 1 — Completed Tasks
+
+- Added validation and URL safety helpers (`app/utils/validators.py`) blocking invalid emails, unsafe `javascript:` URLs, and login open redirects.
+- Added Flask-WTF forms (`app/forms/auth.py`, `app/forms/profile.py`) for registration, login, profile editing, adding skills, and updating skill proficiency.
+- Upgraded `app/routes/main.py` to render the modern responsive homepage (`/`) with live database summary counts and updated `/health` (`phase: 1`).
+- Added `app/routes/auth.py` (`register`, `login`, CSRF-protected POST `logout`), forcing `role="student"` on public registration and creating a welcome notification.
+- Added `app/routes/profile.py` (profile view, completion meter, profile editing, skills CRUD with case-insensitive catalog reuse and strict ownership checks).
+- Added `app/routes/dashboard.py` (real-DB KPI cards, Chart.js application breakdown data, saved internships, upcoming deadlines, teams, events, notifications, and mark-read actions).
+- Wired Blueprints, unread notification context processor, and branded error handlers (`400`/CSRF, `403`, `404`, `500`) in `app/__init__.py`.
+- Created Bootstrap 5.3 + Bootstrap Icons + Chart.js UI with purple/indigo accents, responsive desktop sidebar & mobile offcanvas drawer, light/dark theme toggle (`localStorage`), password visibility toggle, loading states, empty states, and accessible controls (`app/static/css/style.css`, `app/static/js/app.js`, templates under `app/templates/`).
+- Removed obsolete `app/templates/phase0_status.html`.
+- Added 13 Phase 1 automated tests (`tests/test_phase1_auth_profile_dashboard.py`) and updated 2 Phase 0 homepage/health assertions in `tests/test_phase0_foundation.py`.
+
 ## Pending Tasks
 
-- Phase 1: Register/login/logout, CSRF-protected Flask-WTF forms, Bootstrap 5 responsive layout with purple/indigo accent + dark/light theme, student profile editing, and personalized dashboard with Chart.js.
-- Phases 2–7: Internships, applications, teams, study resources, events, Gemini AI assistant with fallback, admin panel, reported content model, rate limiting, full docs, and `render.yaml`.
+- Phases 2–7: Internships portal & tracker, hackathon team finder, study resources & college events, Gemini AI assistant with fallback, admin panel, reported content model, rate limiting, full architecture docs, and `render.yaml`.
 
 ## Test Results
 
-- **Final Phase 0 review fixes applied:**
-  - `scripts/seed_db.py`: Blocked demo seeding entirely when `FLASK_ENV=production` (raises `RuntimeError`) so fictional student accounts (`@example.edu`) and default admin credentials cannot be seeded into production.
-  - `app/config.py`: Moved `load_dotenv()` ahead of config class definitions and added `WEAK_SECRET_KEYS` rejection in `ProductionConfig.init_app()` (including placeholder, dev, and test keys).
-  - `.gitignore`: Added explicit ignores for `*.crt`, `*.p12`, `*.pfx`, `credentials*.json`, `service-account*.json`, `uploads/`, and `tests/_tmp_uploads/`.
-  - `tests/test_phase0_foundation.py`: Added tests confirming weak/placeholder secret keys are rejected and `seed_database()` refuses to run in production.
-- `scripts/init_db.py`: Created 10 tables in `instance/campusconnect.db` (`applications`, `events`, `internships`, `notifications`, `resources`, `skills`, `team_members`, `teams`, `user_skills`, `users`).
-- Database table & row-count check against `instance/campusconnect.db`:
-  `{'applications': 2, 'events': 3, 'internships': 4, 'notifications': 1, 'resources': 0, 'skills': 10, 'team_members': 2, 'teams': 1, 'user_skills': 8, 'users': 3}` (10/10 tables present).
-- `scripts/seed_db.py` (1st run): Added `skills: 10, users: 3, internships: 4, applications: 2, teams: 1, team_members: 2, events: 3, notifications: 1`.
-- `scripts/seed_db.py` (repeated runs): Added all `0`s (idempotency verified twice).
-- `pytest` (`tests/test_phase0_foundation.py`): **13 passed in 2.47s** (Python 3.14.3, pytest 8.4.2).
-- `python -m pip check`: **No broken requirements found.**
-- `run.py` verification against seeded `instance/campusconnect.db`: `/health` returned HTTP `200` with `{'app': 'CampusConnect', 'database': 'connected', 'phase': 0, 'status': 'ok'}`; `/` returned HTTP `200` containing `CampusConnect`.
-- Note on live HTTP probe: `python run.py` booted cleanly (`Debug mode: off`, `Running on http://127.0.0.1:5000`); the PowerShell `Invoke-RestMethod` loopback probe could not connect inside this environment's sandbox, so endpoint responses were verified via `run.app.test_client()`.
+- `pytest` (Phase 0 + Phase 1 suites): **26 passed, 23 warnings in 8.61s** (Python 3.14.3, pytest 8.4.2).
+  - Phase 0 regression (`tests/test_phase0_foundation.py`): **13/13 passed**.
+  - Phase 1 feature/security (`tests/test_phase1_auth_profile_dashboard.py`): **13/13 passed** (homepage, registration, role escalation prevention, validation, login/invalid/inactive, open-redirect prevention, protected routes, POST-only logout, profile editing + URL validation, skills CRUD + dedup, cross-user `403` authorization checks, dashboard + notifications, real CSRF token rejection, `404` page).
+- `run.py` seeded DB smoke test (CSRF login flow via `aarav.sharma@example.edu`):
+  `HOME: 200`, `REGISTER: 200`, `LOGIN_GET: 200`, `LOGIN_POST: 302 -> /dashboard/`, `DASH: 200 (DEMO_TAG=True, SAMPLE_TAG=True, CHART=True)`, `PROFILE: 200`, `PROFILE_EDIT: 200`, `HEALTH: 200 {'app': 'CampusConnect', 'database': 'connected', 'phase': 1, 'status': 'ok'}`.
 
-## Known Limitations (Phase 0)
+## Known Limitations (Phase 1)
 
-- No authentication UI exists yet (`login_manager.login_view = "auth.login"` points to a route implemented in Phase 1).
-- The `/` page is a minimal foundation status page; full responsive UI with Bootstrap 5 arrives in Phase 1.
-- Rate limiting and content-reporting (`ContentReport`) table are planned for later phases.
-- `gunicorn` (production WSGI server) and a PostgreSQL driver (e.g., `psycopg2-binary` or `psycopg[binary]`) are not yet in `requirements.txt` and will be added alongside `render.yaml` in Phase 7.
-- Local development uses Python `3.14.3`, while `.github/workflows/ci.yml` targets Python `3.12`. Both should remain compatible with the pinned ranges in `requirements.txt`, though CI has not yet executed on GitHub because no remote is configured or pushed.
-- `Flask-SQLAlchemy 3.1.1` currently resolves `SQLAlchemy 2.1.10` locally; verify compatibility in GitHub Actions once a remote is pushed (or pin `SQLAlchemy<2.1` only if an issue appears).
-- Live browser/localhost HTTP verification from this sandbox is restricted; manual verification instructions are provided in the Phase 0 checkpoint report.
+- WTForms `3.3.2` emits a `DeprecationWarning` for passing `SelectField` choices as tuples (scheduled for removal in WTForms `3.4`). Functional today; can be migrated to `SelectChoice` later.
+- Bootstrap 5, Bootstrap Icons, and Chart.js load from jsDelivr CDN; offline browsers will still see readable layout via local `style.css` without CDN icons/charts.
+- Sidebar items for Phases 2–5 are intentionally shown as non-clickable upcoming module labels (no dead buttons).
+- Rate limiting (for login/AI routes), admin panel UI, and content-reporting (`ContentReport`) table are planned for later phases.
+- `gunicorn` and a PostgreSQL driver will be added in Phase 7 alongside `render.yaml`.

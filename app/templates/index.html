@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+
+{% block title %}CampusConnect — Smart Student Ecosystem{% endblock %}
+
+{% block content %}
+<div class="container pt-3">
+  {% include "partials/flash_messages.html" %}
+</div>
+
+<!-- Hero Section -->
+<section class="cc-hero py-5">
+  <div class="container py-lg-4">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-7">
+        <span class="badge rounded-pill cc-hero-badge px-3 py-2 mb-3">
+          <i class="bi bi-stars me-1"></i>Smart Student Ecosystem
+        </span>
+        <h1 class="display-5 fw-bold lh-sm mb-3">
+          One campus hub for your <span class="cc-text-gradient">skills, internships,</span> and hackathon teams.
+        </h1>
+        <p class="lead text-body-secondary mb-4">
+          CampusConnect brings together your student profile, application progress,
+          upcoming deadlines, hackathon squads, and campus events in one clean,
+          distraction-free workspace.
+        </p>
+        <div class="d-flex flex-wrap gap-3">
+          {% if current_user.is_authenticated %}
+            <a class="btn btn-cc-primary btn-lg px-4" href="{{ url_for('dashboard.index') }}">
+              <i class="bi bi-speedometer2 me-2"></i>Open My Dashboard
+            </a>
+            <a class="btn btn-cc-outline btn-lg px-4" href="{{ url_for('profile.view_profile') }}">
+              <i class="bi bi-person-badge me-2"></i>Manage Profile
+            </a>
+          {% else %}
+            <a class="btn btn-cc-primary btn-lg px-4" href="{{ url_for('auth.register') }}">
+              <i class="bi bi-rocket-takeoff me-2"></i>Create Student Account
+            </a>
+            <a class="btn btn-cc-outline btn-lg px-4" href="{{ url_for('auth.login') }}">
+              <i class="bi bi-box-arrow-in-right me-2"></i>Sign In
+            </a>
+          {% endif %}
+        </div>
+        <p class="small text-body-secondary mt-3 mb-0">
+          <i class="bi bi-shield-check text-success me-1"></i>
+          Built with secure password hashing, CSRF protection, and role-based access control.
+          Sample listings are clearly labeled as demo data.
+        </p>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="cc-card p-4">
+          <div class="d-flex align-items-center justify-content-between mb-3">
+            <h2 class="h6 fw-bold mb-0">Live Platform Snapshot</h2>
+            <span class="badge text-bg-success-subtle text-success border">Database Live</span>
+          </div>
+          <div class="row g-3">
+            <div class="col-6">
+              <div class="p-3 rounded-3 bg-body-tertiary h-100">
+                <div class="text-body-secondary small mb-1"><i class="bi bi-mortarboard me-1"></i>Students</div>
+                <div class="h3 fw-bold mb-0">{{ stats.students }}</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="p-3 rounded-3 bg-body-tertiary h-100">
+                <div class="text-body-secondary small mb-1"><i class="bi bi-briefcase me-1"></i>Active Internships</div>
+                <div class="h3 fw-bold mb-0">{{ stats.internships }}</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="p-3 rounded-3 bg-body-tertiary h-100">
+                <div class="text-body-secondary small mb-1"><i class="bi bi-people me-1"></i>Open Teams</div>
+                <div class="h3 fw-bold mb-0">{{ stats.teams }}</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="p-3 rounded-3 bg-body-tertiary h-100">
+                <div class="text-body-secondary small mb-1"><i class="bi bi-calendar-event me-1"></i>Upcoming Events</div>
+                <div class="h3 fw-bold mb-0">{{ stats.events }}</div>
+              </div>
+            </div>
+          </div>
+          <p class="small text-body-secondary mt-3 mb-0">
+            Counts are queried directly from SQLite in real time. Demo internships and events are labeled <strong>[DEMO]</strong> / <strong>[SAMPLE]</strong>.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Features Section -->
+<section id="features" class="py-5">
+  <div class="container">
+    <div class="text-center mx-auto mb-5" style="max-width: 640px;">
+      <h2 class="fw-bold mb-2">Everything you need to grow on campus</h2>
+      <p class="text-body-secondary mb-0">
+        CampusConnect is being built in clear, tested phases. Phase 1 features are live today; upcoming modules are clearly labeled.
+      </p>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-md-6 col-lg-4">
+        <div class="cc-card cc-feature-card p-4 h-100">
+          <div class="d-flex justify-content-between align-items-start mb-3">
+            <span class="cc-icon-box"><i class="bi bi-person-lines-fill"></i></span>
+            <span class="badge text-bg-success-subtle text-success border">Live</span>
+          </div>
+          <h3 class="h5 fw-bold">Student Profiles &amp; Skills</h3>
+          <p class="text-body-secondary small mb-0">
+            Showcase your branch, semester, bio, interests, GitHub, LinkedIn, and technical skills with proficiency levels.
+          </p>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-4">
+        <div class="cc-card cc-feature-card p-4 h-100">
+          <div class="d-flex justify-content-between align-items-start mb-3">
+            <span class="cc-icon-box"><i class="bi bi-speedometer2"></i></span>
+            <span class="badge text-bg-success-subtle text-success border">Live</span>
+          </div>
+          <h3 class="h5 fw-bold">Personalized Dashboard</h3>
+          <p class="text-body-secondary small mb-0">
+            View real database stats, saved internships, upcoming deadlines, teams, events, notifications, and an interactive Chart.js breakdown.
+          </p>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-4">
+        <div class="cc-card cc-feature-card p-4 h-100">
+          <div class="d-flex justify-content-between align-items-start mb-3">
+            <span class="cc-icon-box"><i class="bi bi-briefcase-fill"></i></span>
+            <span class="badge cc-badge-soft">Phase 2</span>
+          </div>
+          <h3 class="h5 fw-bold">Internship Tracker</h3>
+          <p class="text-body-secondary small mb-0">
+            Search demo listings, save favorites, and track applications across Saved, Applied, Interview, Selected, and Rejected stages.
+          </p>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-4">
+        <div class="cc-card cc-feature-card p-4 h-100">
+          <div class="d-flex justify-content-between align-items-start mb-3">
+            <span class="cc-icon-box"><i class="bi bi-people-fill"></i></span>
+            <span class="badge cc-badge-soft">Phase 3</span>
+          </div>
+          <h3 class="h5 fw-bold">Hackathon Team Finder</h3>
+          <p class="text-body-secondary small mb-0">
+            Create project squads, list required skills, manage member limits, and handle join requests with owner authorization checks.
+          </p>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-4">
+        <div class="cc-card cc-feature-card p-4 h-100">
+          <div class="d-flex justify-content-between align-items-start mb-3">
+            <span class="cc-icon-box"><i class="bi bi-journal-bookmark-fill"></i></span>
+            <span class="badge cc-badge-soft">Phase 4</span>
+          </div>
+          <h3 class="h5 fw-bold">Resources &amp; Events</h3>
+          <p class="text-body-secondary small mb-0">
+            Share validated academic notes by subject and semester with safe filenames, and discover workshops, seminars, and hackathons.
+          </p>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-4">
+        <div class="cc-card cc-feature-card p-4 h-100">
+          <div class="d-flex justify-content-between align-items-start mb-3">
+            <span class="cc-icon-box"><i class="bi bi-stars"></i></span>
+            <span class="badge cc-badge-soft">Phase 5</span>
+          </div>
+          <h3 class="h5 fw-bold">AI Career Assistant</h3>
+          <p class="text-body-secondary small mb-0">
+            Optional Gemini-powered roadmaps, skill-gap tips, and interview prep with a built-in non-AI fallback when no key is set.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- How It Works -->
+<section id="how-it-works" class="py-5 bg-body-tertiary border-top">
+  <div class="container">
+    <div class="text-center mx-auto mb-5" style="max-width: 600px;">
+      <h2 class="fw-bold mb-2">Get started in three steps</h2>
+      <p class="text-body-secondary mb-0">Designed to be fast, intuitive, and easy to explore on laptop or mobile.</p>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-4">
+        <div class="cc-card p-4 h-100 text-center">
+          <span class="badge rounded-pill cc-badge-soft px-3 py-2 mb-3">Step 1</span>
+          <h3 class="h5 fw-bold">Create your account</h3>
+          <p class="small text-body-secondary mb-0">
+            Register securely with your email and password. Passwords are hashed using Werkzeug before touching the database.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="cc-card p-4 h-100 text-center">
+          <span class="badge rounded-pill cc-badge-soft px-3 py-2 mb-3">Step 2</span>
+          <h3 class="h5 fw-bold">Build your skill profile</h3>
+          <p class="small text-body-secondary mb-0">
+            Add your branch, semester, GitHub/LinkedIn links, and proficiency levels for each skill you are learning.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="cc-card p-4 h-100 text-center">
+          <span class="badge rounded-pill cc-badge-soft px-3 py-2 mb-3">Step 3</span>
+          <h3 class="h5 fw-bold">Track from your dashboard</h3>
+          <p class="small text-body-secondary mb-0">
+            Monitor saved internships, deadlines, hackathon squads, events, and notifications in one personalized view.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

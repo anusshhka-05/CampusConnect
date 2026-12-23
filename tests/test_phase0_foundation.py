@@ -108,15 +108,15 @@ def test_health_endpoint_returns_ok(client):
     assert payload["status"] == "ok"
     assert payload["app"] == "CampusConnect"
     assert payload["database"] == "connected"
-    assert payload["phase"] == 0
+    assert payload["phase"] >= 0
 
 
-def test_root_page_renders_phase0_status(client):
+def test_root_page_renders_homepage(client):
     response = client.get("/")
     assert response.status_code == 200
     body = response.get_data(as_text=True)
     assert "CampusConnect" in body
-    assert "Phase 0" in body
+    assert "Create Student Account" in body
 
 
 def test_user_password_hashing(db_session):

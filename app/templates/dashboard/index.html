@@ -1,0 +1,307 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard — CampusConnect{% endblock %}
+
+{% block workspace_content %}
+<!-- Greeting Header -->
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Hi, {{ current_user.full_name }} 👋</h1>
+    <p class="text-body-secondary small mb-0">
+      Here is your live CampusConnect overview powered by real database records.
+    </p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a class="btn btn-sm btn-cc-outline" href="{{ url_for('profile.view_profile') }}">
+      <i class="bi bi-tools me-1"></i>Manage Skills ({{ skill_count }})
+    </a>
+    <a class="btn btn-sm btn-cc-primary" href="{{ url_for('profile.edit_profile') }}">
+      <i class="bi bi-pencil-square me-1"></i>Edit Profile
+    </a>
+  </div>
+</div>
+
+<!-- Profile Completion Prompt -->
+{% if completion_pct < 100 %}
+  <div class="cc-card p-3 mb-4 border-primary-subtle">
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2">
+      <div class="flex-grow-1">
+        <div class="d-flex align-items-center justify-content-between mb-1">
+          <span class="fw-semibold small">Complete your student profile ({{ completion_pct }}%)</span>
+          <span class="small text-body-secondary d-none d-sm-inline">Missing: {{ missing_items|join(', ') }}</span>
+        </div>
+        <div class="progress" style="height: 6px;">
+          <div class="progress-bar" style="width: {{ completion_pct }}%; background: var(--cc-gradient);"></div>
+        </div>
+      </div>
+      <a class="btn btn-sm btn-cc-outline flex-shrink-0" href="{{ url_for('profile.view_profile') }}">Finish Profile</a>
+    </div>
+  </div>
+{% endif %}
+
+<!-- KPI Summary Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="cc-card p-3 h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="small text-body-secondary mb-1">Saved Internships</div>
+          <div class="h3 fw-bold mb-0">{{ status_counts['Saved'] }}</div>
+        </div>
+        <span class="cc-icon-box" style="width: 38px; height: 38px; font-size: 1rem;">
+          <i class="bi bi-bookmark-fill"></i>
+        </span>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="cc-card p-3 h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="small text-body-secondary mb-1">Active Applications</div>
+          <div class="h3 fw-bold mb-0">{{ active_applications }}</div>
+        </div>
+        <span class="cc-icon-box" style="width: 38px; height: 38px; font-size: 1rem;">
+          <i class="bi bi-send-fill"></i>
+        </span>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="cc-card p-3 h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="small text-body-secondary mb-1">My Teams</div>
+          <div class="h3 fw-bold mb-0">{{ my_memberships|length }}</div>
+        </div>
+        <span class="cc-icon-box" style="width: 38px; height: 38px; font-size: 1rem;">
+          <i class="bi bi-people-fill"></i>
+        </span>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="cc-card p-3 h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="small text-body-secondary mb-1">Unread Alerts</div>
+          <div class="h3 fw-bold mb-0">{{ unread_count }}</div>
+        </div>
+        <span class="cc-icon-box" style="width: 38px; height: 38px; font-size: 1rem;">
+          <i class="bi bi-bell-fill"></i>
+        </span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Chart + Notifications Row -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-5">
+    <div class="cc-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h6 fw-bold mb-0">Application Progress</h2>
+        <span class="badge cc-badge-soft">{{ total_applications }} total</span>
+      </div>
+      {% if total_applications > 0 %}
+        <div class="cc-chart-wrap">
+          <canvas id="applicationProgressChart" aria-label="Application status breakdown chart"></canvas>
+        </div>
+        <script id="applicationChartData" type="application/json">
+          {{ {"labels": chart_labels, "values": chart_values}|tojson }}
+        </script>
+      {% else %}
+        <div class="cc-empty-state">
+          <i class="bi bi-pie-chart d-block mb-2"></i>
+          <h3 class="h6 fw-semibold">No applications tracked yet</h3>
+          <p class="small mb-0">Once the Internship Portal arrives in Phase 2, your status breakdown chart will update automatically here.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="cc-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h6 fw-bold mb-0">Recent Notifications</h2>
+        {% if unread_count > 0 %}
+          <form method="post" action="{{ url_for('dashboard.mark_all_notifications_read') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="btn btn-sm btn-outline-secondary">Mark all read</button>
+          </form>
+        {% endif %}
+      </div>
+      {% if recent_notifications %}
+        <div class="list-group list-group-flush">
+          {% for note in recent_notifications %}
+            <div class="list-group-item px-0 py-2 bg-transparent d-flex justify-content-between align-items-start gap-2">
+              <div class="min-w-0">
+                <div class="d-flex align-items-center gap-2">
+                  {% if not note.is_read %}
+                    <span class="badge rounded-pill bg-primary" style="width: 8px; height: 8px; padding: 0;" title="Unread"></span>
+                  {% endif %}
+                  <span class="small fw-semibold">{{ note.title }}</span>
+                </div>
+                <p class="small text-body-secondary mb-0">{{ note.message }}</p>
+              </div>
+              {% if not note.is_read %}
+                <form method="post" action="{{ url_for('dashboard.mark_notification_read', notification_id=note.id) }}" class="flex-shrink-0">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <button type="submit" class="btn btn-sm btn-outline-primary" title="Mark read">
+                    <i class="bi bi-check2"></i>
+                  </button>
+                </form>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="cc-empty-state">
+          <i class="bi bi-bell-slash d-block mb-2"></i>
+          <h3 class="h6 fw-semibold">All caught up!</h3>
+          <p class="small mb-0">You have no notifications right now.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Saved Internships + Upcoming Deadlines -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="cc-card p-4 h-100">
+      <h2 class="h6 fw-bold mb-3">Saved Internships</h2>
+      {% if saved_applications %}
+        <div class="list-group list-group-flush">
+          {% for app_row in saved_applications %}
+            <div class="list-group-item px-0 py-2 bg-transparent">
+              <div class="d-flex justify-content-between align-items-start gap-2">
+                <div>
+                  <div class="fw-semibold small">
+                    {{ app_row.internship.title }}
+                    {% if app_row.internship.is_demo %}
+                      <span class="badge text-bg-warning-subtle text-warning-emphasis border cc-demo-tag ms-1">DEMO</span>
+                    {% endif %}
+                  </div>
+                  <div class="small text-body-secondary">{{ app_row.internship.company }} · {{ app_row.internship.work_mode }}</div>
+                </div>
+                <span class="badge cc-badge-soft">Saved</span>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="cc-empty-state">
+          <i class="bi bi-bookmark d-block mb-2"></i>
+          <h3 class="h6 fw-semibold">No saved internships</h3>
+          <p class="small mb-0">Internship browsing and save/unsave actions launch in Phase 2.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="cc-card p-4 h-100">
+      <h2 class="h6 fw-bold mb-3">Upcoming Deadlines</h2>
+      {% if upcoming_deadlines %}
+        <div class="list-group list-group-flush">
+          {% for item in upcoming_deadlines %}
+            <div class="list-group-item px-0 py-2 bg-transparent d-flex justify-content-between align-items-center gap-2">
+              <div class="min-w-0">
+                <div class="fw-semibold small text-truncate">
+                  {{ item.title }}
+                  {% if item.is_demo %}
+                    <span class="badge text-bg-warning-subtle text-warning-emphasis border cc-demo-tag ms-1">DEMO</span>
+                  {% endif %}
+                </div>
+                <div class="small text-body-secondary text-truncate">{{ item.company }}</div>
+              </div>
+              <span class="badge text-bg-danger-subtle text-danger border flex-shrink-0">
+                {{ item.deadline.strftime('%d %b') }}
+              </span>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="cc-empty-state">
+          <i class="bi bi-calendar-check d-block mb-2"></i>
+          <h3 class="h6 fw-semibold">No upcoming deadlines</h3>
+          <p class="small mb-0">Active internship deadlines in the next 45 days will appear here.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Teams + Upcoming Events -->
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="cc-card p-4 h-100">
+      <h2 class="h6 fw-bold mb-3">My Hackathon Teams</h2>
+      {% if my_memberships %}
+        <div class="list-group list-group-flush">
+          {% for member in my_memberships %}
+            <div class="list-group-item px-0 py-2 bg-transparent d-flex justify-content-between align-items-center gap-2">
+              <div class="min-w-0">
+                <div class="fw-semibold small text-truncate">{{ member.team.name }}</div>
+                <div class="small text-body-secondary text-truncate">
+                  {{ member.team.event_name or 'Project Team' }} · Role: {{ member.role }}
+                </div>
+              </div>
+              <span class="badge {% if member.status == 'Accepted' %}text-bg-success-subtle text-success{% elif member.status == 'Pending' %}text-bg-warning-subtle text-warning-emphasis{% else %}text-bg-danger-subtle text-danger{% endif %} border">
+                {{ member.status }}
+              </span>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="cc-empty-state">
+          <i class="bi bi-people d-block mb-2"></i>
+          <h3 class="h6 fw-semibold">Not in a team yet</h3>
+          <p class="small mb-0">Team creation and join requests launch in Phase 3.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="cc-card p-4 h-100">
+      <h2 class="h6 fw-bold mb-3">Upcoming College Events</h2>
+      {% if upcoming_events %}
+        <div class="list-group list-group-flush">
+          {% for event in upcoming_events %}
+            <div class="list-group-item px-0 py-2 bg-transparent d-flex justify-content-between align-items-start gap-2">
+              <div class="min-w-0">
+                <div class="fw-semibold small text-truncate">
+                  {{ event.title }}
+                  {% if event.is_demo %}
+                    <span class="badge text-bg-warning-subtle text-warning-emphasis border cc-demo-tag ms-1">SAMPLE</span>
+                  {% endif %}
+                </div>
+                <div class="small text-body-secondary text-truncate">
+                  {{ event.category }} · {{ event.location }}
+                </div>
+              </div>
+              <span class="badge cc-badge-soft flex-shrink-0">
+                {{ event.event_date.strftime('%d %b') }}
+              </span>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="cc-empty-state">
+          <i class="bi bi-calendar-event d-block mb-2"></i>
+          <h3 class="h6 fw-semibold">No upcoming events</h3>
+          <p class="small mb-0">Published college events will appear here.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts_extra %}
+  {% if total_applications > 0 %}
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" crossorigin="anonymous"></script>
+  {% endif %}
+{% endblock %}
