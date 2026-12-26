@@ -1,0 +1,78 @@
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Study Resources</h1>
+    <p class="text-body-secondary small mb-0">Browse approved notes, slides, and reference materials shared by students.</p>
+  </div>
+  <div class="d-flex gap-2">
+    {% if current_user.is_authenticated and not current_user.is_admin %}
+      <a class="btn btn-cc-outline" href="{{ url_for('resources.mine') }}">My Uploads</a>
+      <a class="btn btn-cc-primary" href="{{ url_for('resources.upload') }}"><i class="bi bi-cloud-arrow-up me-1"></i>Upload Resource</a>
+    {% elif current_user.is_authenticated and current_user.is_admin %}
+      <a class="btn btn-cc-primary" href="{{ url_for('resources.pending') }}">Review Pending Uploads</a>
+    {% else %}
+      <a class="btn btn-cc-primary" href="{{ url_for('auth.login') }}">Sign in to Upload</a>
+    {% endif %}
+  </div>
+</div>
+
+<form method="get" action="{{ url_for('resources.index') }}" class="cc-card p-3 p-md-4 mb-4" aria-label="Search and filter resources">
+  <div class="row g-3 align-items-end">
+    <div class="col-md-6">
+      <label class="form-label small fw-semibold" for="resource-search">Search</label>
+      <input id="resource-search" class="form-control" type="search" name="q" value="{{ search_q }}" placeholder="Title, subject, or description" />
+    </div>
+    <div class="col-sm-6 col-md-3">
+      <label class="form-label small fw-semibold" for="resource-subject">Subject</label>
+      <select id="resource-subject" class="form-select" name="subject">
+        <option value="">All subjects</option>
+        {% for subject in subjects %}
+          <option value="{{ subject }}" {% if subject_filter == subject %}selected{% endif %}>{{ subject }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-sm-6 col-md-2">
+      <label class="form-label small fw-semibold" for="resource-semester">Semester</label>
+      <select id="resource-semester" class="form-select" name="semester">
+        <option value="">All semesters</option>
+        {% for semester in range(1, 9) %}
+          <option value="{{ semester }}" {% if semester_filter == semester %}selected{% endif %}>Semester {{ semester }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-1 d-grid">
+      <button class="btn btn-cc-primary" type="submit" aria-label="Apply filters"><i class="bi bi-search"></i></button>
+    </div>
+  </div>
+</form>
+
+{% if resources %}
+  <div class="row g-3">
+    {% for resource in resources %}
+      <div class="col-md-6 col-xl-4">
+        <article class="cc-card cc-feature-card p-4 h-100 d-flex flex-column">
+          <div class="d-flex justify-content-between gap-2 mb-2">
+            <span class="badge cc-badge-soft">{{ resource.subject }} · Sem {{ resource.semester }}</span>
+            <span class="badge text-bg-light border text-body">{{ resource.file_type|upper }}</span>
+          </div>
+          <h2 class="h5 fw-bold">{{ resource.title }}</h2>
+          {% if resource.description %}<p class="small text-body-secondary">{{ resource.description|truncate(180) }}</p>{% endif %}
+          <p class="small text-body-secondary mb-3">
+            {{ resource.original_filename }} · {{ (resource.file_size / 1024)|round(0)|int }} KB
+          </p>
+          <a class="btn btn-sm btn-cc-primary mt-auto" href="{{ url_for('resources.download', resource_id=resource.id) }}">
+            <i class="bi bi-download me-1"></i>Download
+          </a>
+        </article>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="cc-card cc-empty-state p-5">
+    <i class="bi bi-folder2-open d-block mb-2"></i>
+    <h2 class="h5 fw-bold">No approved resources found</h2>
+    <p class="small mb-3">Try a different search or subject, or share a resource for review.</p>
+    {% if current_user.is_authenticated and not current_user.is_admin %}
+      <a class="btn btn-cc-primary" href="{{ url_for('resources.upload') }}">Upload a Resource</a>
+    {% endif %}
+  </div>
+{% endif %}

@@ -94,7 +94,7 @@
     <div class="text-center mx-auto mb-5" style="max-width: 640px;">
       <h2 class="fw-bold mb-2">Everything you need to grow on campus</h2>
       <p class="text-body-secondary mb-0">
-        CampusConnect is built in clear, tested phases. Student profiles, internships, and hackathon teams are available today.
+        CampusConnect is built in clear, tested phases. Student profiles, internships, hackathon teams, study resources, and events are available today.
       </p>
     </div>
 
@@ -161,12 +161,16 @@
         <div class="cc-card cc-feature-card p-4 h-100">
           <div class="d-flex justify-content-between align-items-start mb-3">
             <span class="cc-icon-box"><i class="bi bi-journal-bookmark-fill"></i></span>
-            <span class="badge cc-badge-soft">Phase 4</span>
+            <span class="badge text-bg-success-subtle text-success border">Live</span>
           </div>
           <h3 class="h5 fw-bold">Resources &amp; Events</h3>
-          <p class="text-body-secondary small mb-0">
+          <p class="text-body-secondary small mb-2">
             Share validated academic notes by subject and semester with safe filenames, and discover workshops, seminars, and hackathons.
           </p>
+          <div class="d-flex gap-3">
+            <a class="small fw-semibold text-decoration-none" href="{{ url_for('resources.index') }}">Resources</a>
+            <a class="small fw-semibold text-decoration-none" href="{{ url_for('events.index') }}">Events</a>
+          </div>
         </div>
       </div>
 

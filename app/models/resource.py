@@ -6,6 +6,8 @@ from datetime import datetime, timezone
 
 from app.extensions import db
 
+RESOURCE_REVIEW_STATUSES = ("Pending", "Approved", "Rejected")
+
 
 def _utc_now() -> datetime:
     """Return the current UTC time (timezone-aware)."""
@@ -22,6 +24,10 @@ class Resource(db.Model):
             name="ck_resources_semester",
         ),
         db.CheckConstraint("file_size >= 0", name="ck_resources_file_size"),
+        db.CheckConstraint(
+            "review_status IN ('Pending', 'Approved', 'Rejected')",
+            name="ck_resources_review_status",
+        ),
     )
 
     id = db.Column(db.Integer, primary_key=True)
@@ -42,7 +48,14 @@ class Resource(db.Model):
         nullable=True,
         index=True,
     )
-    is_approved = db.Column(db.Boolean, nullable=False, default=True)
+    review_status = db.Column(
+        db.String(20),
+        nullable=False,
+        default="Pending",
+        server_default="Pending",
+        index=True,
+    )
+    is_approved = db.Column(db.Boolean, nullable=False, default=False)
     download_count = db.Column(db.Integer, nullable=False, default=0)
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=_utc_now)
 

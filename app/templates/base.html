@@ -37,7 +37,7 @@
     <nav class="navbar navbar-expand-lg cc-navbar sticky-top" aria-label="Primary navigation">
       <div class="container-fluid px-3 px-lg-4">
         <div class="d-flex align-items-center gap-2">
-          {% if current_user.is_authenticated and request.endpoint and (request.endpoint.startswith('dashboard.') or request.endpoint.startswith('profile.') or request.endpoint.startswith('internships.') or request.endpoint.startswith('applications.') or request.endpoint.startswith('admin_internships.') or request.endpoint.startswith('teams.')) %}
+          {% if current_user.is_authenticated and request.endpoint and (request.endpoint.startswith('dashboard.') or request.endpoint.startswith('profile.') or request.endpoint.startswith('internships.') or request.endpoint.startswith('applications.') or request.endpoint.startswith('admin_internships.') or request.endpoint.startswith('teams.') or request.endpoint.startswith('resources.') or request.endpoint.startswith('events.')) %}
             <button
               class="btn btn-sm btn-outline-secondary d-lg-none"
               type="button"
@@ -76,6 +76,12 @@
               >
                 Home
               </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link {% if request.endpoint and request.endpoint.startswith('resources.') %}active fw-semibold{% endif %}" href="{{ url_for('resources.index') }}">Resources</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link {% if request.endpoint and request.endpoint.startswith('events.') %}active fw-semibold{% endif %}" href="{{ url_for('events.index') }}">Events</a>
             </li>
             <li class="nav-item">
               <a
@@ -165,7 +171,7 @@
     </nav>
 
     <!-- Workspace Layout (Sidebar shown on workspace pages when signed in) -->
-    {% if current_user.is_authenticated and request.endpoint and (request.endpoint.startswith('dashboard.') or request.endpoint.startswith('profile.') or request.endpoint.startswith('internships.') or request.endpoint.startswith('applications.') or request.endpoint.startswith('admin_internships.') or request.endpoint.startswith('teams.')) %}
+    {% if current_user.is_authenticated and request.endpoint and (request.endpoint.startswith('dashboard.') or request.endpoint.startswith('profile.') or request.endpoint.startswith('internships.') or request.endpoint.startswith('applications.') or request.endpoint.startswith('admin_internships.') or request.endpoint.startswith('teams.') or request.endpoint.startswith('resources.') or request.endpoint.startswith('events.')) %}
       <div class="cc-app-shell">
         <aside class="cc-sidebar d-none d-lg-flex flex-column p-3" aria-label="Student sidebar">
           {% include "partials/sidebar_nav.html" %}
@@ -215,6 +221,8 @@
             <a class="link-secondary text-decoration-none" href="{{ url_for('main.index') }}">Home</a>
             <a class="link-secondary text-decoration-none" href="{{ url_for('internships.index') }}">Internships</a>
             <a class="link-secondary text-decoration-none" href="{{ url_for('teams.index') }}">Teams</a>
+            <a class="link-secondary text-decoration-none" href="{{ url_for('resources.index') }}">Resources</a>
+            <a class="link-secondary text-decoration-none" href="{{ url_for('events.index') }}">Events</a>
             {% if current_user.is_authenticated %}
               <a class="link-secondary text-decoration-none" href="{{ url_for('applications.index') }}">Applications</a>
               <a class="link-secondary text-decoration-none" href="{{ url_for('dashboard.index') }}">Dashboard</a>

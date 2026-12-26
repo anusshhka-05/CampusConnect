@@ -27,10 +27,15 @@ def is_safe_http_url(url: str | None, max_length: int = 500) -> bool:
     cleaned = (url or "").strip()
     if not cleaned:
         return True
-    if len(cleaned) > max_length:
+    if len(cleaned) > max_length or any(character.isspace() for character in cleaned):
         return False
-    parsed = urlparse(cleaned)
-    return parsed.scheme in {"http", "https"} and bool(parsed.netloc)
+    try:
+        parsed = urlparse(cleaned)
+        hostname = parsed.hostname
+        _ = parsed.port
+    except ValueError:
+        return False
+    return parsed.scheme in {"http", "https"} and bool(hostname)
 
 
 def is_safe_next_url(target: str | None) -> bool:

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}{{ event.title }} — CampusConnect Events{% endblock %}
+
+{% block workspace_content %}
+<div class="mb-3"><a class="btn btn-sm btn-outline-secondary" href="{{ url_for('events.index') }}"><i class="bi bi-arrow-left me-1"></i>Back to Events</a></div>
+<div class="row g-4">
+  <div class="col-lg-8">
+    <article class="cc-card p-4 p-md-5">
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <span class="badge cc-badge-soft">{{ event.category }}</span>
+        {% if event.is_demo %}<span class="badge text-bg-warning-subtle text-warning-emphasis border">SAMPLE</span>{% endif %}
+        <span class="badge {% if is_past %}text-bg-secondary-subtle text-secondary{% else %}text-bg-success-subtle text-success{% endif %} border">{{ 'Past Event' if is_past else 'Upcoming Event' }}</span>
+        {% if not event.is_published %}<span class="badge text-bg-warning-subtle text-warning-emphasis border">Unpublished draft</span>{% endif %}
+      </div>
+      <h1 class="h3 fw-bold">{{ event.title }}</h1>
+      <p class="text-body-secondary mb-4">{{ event.description }}</p>
+      <div class="row g-3 p-3 rounded-3 bg-body-tertiary">
+        <div class="col-sm-6"><div class="small text-body-secondary">Date and time (UTC)</div><div class="fw-semibold">{{ event.event_date.strftime('%A, %d %B %Y · %H:%M UTC') }}</div></div>
+        <div class="col-sm-6"><div class="small text-body-secondary">Location</div><div class="fw-semibold">{{ event.location }}</div></div>
+        {% if event.organizer %}<div class="col-sm-6"><div class="small text-body-secondary">Organizer</div><div class="fw-semibold">{{ event.organizer }}</div></div>{% endif %}
+      </div>
+      {% if safe_registration_url %}
+        <a class="btn btn-cc-primary mt-4" href="{{ safe_registration_url }}" target="_blank" rel="noopener noreferrer">
+          <i class="bi bi-box-arrow-up-right me-1"></i>Open Registration Link
+        </a>
+      {% endif %}
+      {% if current_user.is_authenticated and current_user.is_admin %}
+        <hr />
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('events.edit', event_id=event.id) }}">Edit Event</a>
+      {% endif %}
+    </article>
+  </div>
+</div>
+{% endblock %}

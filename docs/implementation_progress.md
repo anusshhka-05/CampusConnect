@@ -8,7 +8,7 @@ Last updated: 2026-12-27
 - [x] **Phase 1:** Authentication, homepage, profile and dashboard
 - [x] **Phase 2:** Internship portal and application tracker
 - [x] **Phase 3:** Hackathon team finder
-- [ ] **Phase 4:** Study resources and events
+- [x] **Phase 4:** Study resources and events
 - [ ] **Phase 5:** AI career assistant
 - [ ] **Phase 6:** Security, testing and UI polish
 - [ ] **Phase 7:** Documentation and deployment preparation
@@ -59,21 +59,34 @@ Last updated: 2026-12-27
 - Confirmed existing `teams` and `team_members` columns already support Phase 3; no schema migration was necessary. Re-initialization preserves existing rows.
 - Added Phase 3 tests for validation, matching/search, request lifecycle, ownership/privacy, capacity, dashboard integration, and schema preservation.
 
+## Phase 4 — Completed Tasks
+
+- Added authenticated student uploads with title, description, subject, and semester validation; allowlisted extensions, file-size checks, and format/signature validation reject empty, unsupported, mismatched, and oversized files.
+- Stored uploads under the private configured upload folder using generated UUID names; approved files are served through authenticated download routes with safe download names, no-store/nosniff headers, and atomic count increments.
+- Added student upload status pages and admin-only pending review, approval, and rejection flows with uploader notifications.
+- Added resource browse/search/subject/semester filters and event browse/search/category/upcoming/past filters with empty states.
+- Added admin-only event creation/editing and CSRF-protected publication toggles; validated HTTP(S) registration links and hid unpublished event details/listings from students.
+- Enabled Resources and Events in navigation/sidebar, added admin review/management links, and linked published upcoming events from the student dashboard. UI follows existing responsive purple theme and dark-mode styles.
+- Added an idempotent SQLite migration for resource review states that preserves existing rows and verifies row counts and foreign keys. Event schema was reused without changes.
+- Added Phase 4 tests for upload content, permissions, review, secure downloads, counts, migration preservation, event management/publication, dashboard integration, and CSRF.
+
 ## Pending Tasks
 
-- Phases 4–7: Study resources & events, Gemini AI assistant with fallback, content moderation/rate limiting, full architecture docs, and `render.yaml`.
+- Phases 5–7: Gemini AI assistant with fallback, content moderation/rate limiting, full architecture docs, and `render.yaml`.
 
 ## Test Results
 
-- `pytest` (all Phase 0–3 suites): **43 passed, 0 warnings in 16.08s** (Python 3.14.3, pytest 8.4.2).
+- `pytest` (all Phase 0–4 suites): **55 passed** (Python 3.14.3, pytest 8.4.2).
   - Phase 0 foundation: **13/13 passed**; Phase 1 auth/profile/dashboard: **13/13 passed**.
   - Phase 2 internship portal/tracker: **6/6 passed**; Phase 3 team finder: **11/11 passed**.
+- Phase 4 resources/events: **12/12 passed**, including file validation, private storage, review permissions, secure downloads, event URL/publication behavior, migration preservation, dashboard integration, and CSRF.
 - Existing SQLite team schema inspected before Phase 3: all required columns present; 1 team, 2 memberships, and no foreign-key errors. No data migration was needed.
 - Reinitialization test preserves existing team and membership rows; local database smoke test returned `200` for `/teams/`, a team detail, and `/health` with the database connected.
+- Phase 4 migration applied to the local SQLite database: 0 resource rows and all 3 event rows preserved; foreign-key check clean. Application startup and `/health`, `/resources/`, and `/events/` returned `200`.
 
 ## Known Limitations
 
 - Bootstrap 5, Bootstrap Icons, and Chart.js load from jsDelivr CDN; offline browsers will still see readable layout via local `style.css` without CDN icons/charts.
-- Sidebar items for Phases 4–5 are intentionally shown as non-clickable upcoming module labels (no dead buttons).
+- Sidebar AI Assistant item for Phase 5 remains a non-clickable upcoming module label.
 - Rate limiting and reported-content moderation are planned for later phases; Phase 2 includes internship listing administration only.
 - `gunicorn` and a PostgreSQL driver will be added in Phase 7 alongside `render.yaml`.

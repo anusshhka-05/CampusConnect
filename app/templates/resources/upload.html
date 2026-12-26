@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Upload Study Resource — CampusConnect{% endblock %}
+
+{% block workspace_content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Upload Study Resource</h1>
+    <p class="small text-body-secondary mb-0">New uploads stay private until an administrator approves them.</p>
+  </div>
+  <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('resources.mine') }}">My Uploads</a>
+</div>
+
+<div class="cc-card p-4" style="max-width: 800px;">
+  <form method="post" enctype="multipart/form-data" action="{{ url_for('resources.upload') }}" novalidate>
+    {{ form.hidden_tag() }}
+    <div class="row g-3 mb-3">
+      <div class="col-md-7">
+        {{ form.title.label(class="form-label small fw-semibold") }}
+        {{ form.title(class="form-control" + (" is-invalid" if form.title.errors else "")) }}
+        {% for error in form.title.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+      </div>
+      <div class="col-md-5">
+        {{ form.subject.label(class="form-label small fw-semibold") }}
+        {{ form.subject(class="form-control" + (" is-invalid" if form.subject.errors else "")) }}
+        {% for error in form.subject.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+      </div>
+      <div class="col-md-4">
+        {{ form.semester.label(class="form-label small fw-semibold") }}
+        <select id="{{ form.semester.id }}" name="{{ form.semester.name }}" class="form-select{% if form.semester.errors %} is-invalid{% endif %}">
+          <option value="">Choose a semester</option>
+          {% for term in range(1, 9) %}
+            <option value="{{ term }}" {% if form.semester.data == term %}selected{% endif %}>Semester {{ term }}</option>
+          {% endfor %}
+        </select>
+        {% for error in form.semester.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+      </div>
+      <div class="col-md-8">
+        {{ form.file.label(class="form-label small fw-semibold") }}
+        {{ form.file(class="form-control" + (" is-invalid" if form.file.errors else "")) }}
+        <div class="form-text">Allowed: {{ allowed_extensions|join(', ') }}. Maximum request size: {{ (config.MAX_CONTENT_LENGTH / 1024 / 1024)|int }} MB.</div>
+        {% for error in form.file.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+      </div>
+    </div>
+    <div class="mb-4">
+      {{ form.description.label(class="form-label small fw-semibold") }}
+      {{ form.description(class="form-control" + (" is-invalid" if form.description.errors else "")) }}
+      {% for error in form.description.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+    </div>
+    <button class="btn btn-cc-primary" type="submit"><i class="bi bi-cloud-arrow-up me-1"></i>Submit for Review</button>
+  </form>
+</div>
+{% endblock %}

@@ -13,7 +13,7 @@ from app.models.internship import (
     Internship,
 )
 from app.models.notification import Notification
-from app.models.resource import Resource
+from app.models.resource import RESOURCE_REVIEW_STATUSES, Resource
 from app.models.team import Team, TeamMember
 from app.models.user import Skill, User, UserSkill
 
@@ -27,6 +27,7 @@ __all__ = [
     "Internship",
     "Notification",
     "Resource",
+    "RESOURCE_REVIEW_STATUSES",
     "Skill",
     "Team",
     "TeamMember",

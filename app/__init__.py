@@ -99,14 +99,16 @@ def create_app(config_name: str | None = None) -> Flask:
             }
         return {"unread_notifications_count": 0, "pending_team_requests": 0}
 
-    # Register blueprints (more blueprints will be added in Phases 4-5)
+    # Register blueprints (more blueprints will be added in Phase 5)
     from app.routes.admin_internships import admin_internships_bp
     from app.routes.applications import applications_bp
     from app.routes.auth import auth_bp
     from app.routes.dashboard import dashboard_bp
+    from app.routes.events import events_bp
     from app.routes.internships import internships_bp
     from app.routes.main import main_bp
     from app.routes.profile import profile_bp
+    from app.routes.resources import resources_bp
     from app.routes.teams import teams_bp
 
     app.register_blueprint(main_bp)
@@ -117,6 +119,8 @@ def create_app(config_name: str | None = None) -> Flask:
     app.register_blueprint(applications_bp)
     app.register_blueprint(admin_internships_bp)
     app.register_blueprint(teams_bp)
+    app.register_blueprint(resources_bp)
+    app.register_blueprint(events_bp)
 
     # Clean, user-friendly error pages (never expose internal tracebacks)
     @app.errorhandler(CSRFError)
@@ -156,6 +160,18 @@ def create_app(config_name: str | None = None) -> Flask:
                 message="We could not find the page or resource you requested.",
             ),
             404,
+        )
+
+    @app.errorhandler(413)
+    def handle_too_large(_error):
+        return (
+            render_template(
+                "errors/error.html",
+                code=413,
+                title="Upload Too Large",
+                message="The uploaded request exceeds the configured file-size limit.",
+            ),
+            413,
         )
 
     @app.errorhandler(500)

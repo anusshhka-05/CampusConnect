@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}Manage College Events — CampusConnect{% endblock %}
+
+{% block workspace_content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Manage College Events</h1>
+    <p class="small text-body-secondary mb-0">Create, edit, publish, or unpublish events.</p>
+  </div>
+  <a class="btn btn-cc-primary" href="{{ url_for('events.create') }}"><i class="bi bi-plus-lg me-1"></i>Create Event</a>
+</div>
+
+{% if events %}
+  <div class="cc-card overflow-hidden">
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead class="table-light"><tr><th>Event</th><th>Date</th><th>Category</th><th>Visibility</th><th class="text-end">Actions</th></tr></thead>
+        <tbody>
+          {% for event in events %}
+            <tr>
+              <td><a class="fw-semibold text-reset text-decoration-none" href="{{ url_for('events.detail', event_id=event.id) }}">{{ event.title }}</a>{% if event.is_demo %}<span class="badge text-bg-warning-subtle text-warning-emphasis border ms-1">SAMPLE</span>{% endif %}</td>
+              <td>{{ event.event_date.strftime('%d %b %Y · %H:%M UTC') }}</td>
+              <td>{{ event.category }}</td>
+              <td><span class="badge {% if event.is_published %}text-bg-success-subtle text-success{% else %}text-bg-secondary-subtle text-secondary{% endif %} border">{{ 'Published' if event.is_published else 'Draft' }}</span></td>
+              <td class="text-end">
+                <div class="d-inline-flex gap-1">
+                  <a class="btn btn-sm btn-outline-primary" href="{{ url_for('events.edit', event_id=event.id) }}">Edit</a>
+                  <form method="post" action="{{ url_for('events.toggle_publish', event_id=event.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <button class="btn btn-sm {% if event.is_published %}btn-outline-secondary{% else %}btn-outline-success{% endif %}" type="submit">{{ 'Unpublish' if event.is_published else 'Publish' }}</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% else %}
+  <div class="cc-card cc-empty-state p-5">
+    <i class="bi bi-calendar-plus d-block mb-2"></i>
+    <h2 class="h5 fw-bold">No events have been created</h2>
+    <a class="btn btn-cc-primary" href="{{ url_for('events.create') }}">Create the First Event</a>
+  </div>
+{% endif %}
+{% endblock %}

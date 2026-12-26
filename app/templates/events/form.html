@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Edit' if is_edit else 'Create' }} College Event — CampusConnect{% endblock %}
+
+{% block workspace_content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">{{ 'Edit Event' if is_edit else 'Create College Event' }}</h1>
+    <p class="small text-body-secondary mb-0">Only published events appear in the student event finder.</p>
+  </div>
+  <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('events.manage') }}">Back to Management</a>
+</div>
+
+<div class="cc-card p-4" style="max-width: 850px;">
+  <form method="post" action="{{ url_for('events.edit', event_id=event.id) if is_edit else url_for('events.create') }}" novalidate>
+    {{ form.hidden_tag() }}
+    <div class="row g-3 mb-3">
+      <div class="col-md-8">
+        {{ form.title.label(class="form-label small fw-semibold") }}
+        {{ form.title(class="form-control" + (" is-invalid" if form.title.errors else "")) }}
+        {% for error in form.title.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+      </div>
+      <div class="col-md-4">
+        {{ form.category.label(class="form-label small fw-semibold") }}
+        {{ form.category(class="form-select" + (" is-invalid" if form.category.errors else "")) }}
+        {% for error in form.category.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+      </div>
+      <div class="col-md-6">
+        {{ form.event_date.label(class="form-label small fw-semibold") }}
+        {{ form.event_date(class="form-control" + (" is-invalid" if form.event_date.errors else ""), type="datetime-local") }}
+        {% for error in form.event_date.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+      </div>
+      <div class="col-md-6">
+        {{ form.location.label(class="form-label small fw-semibold") }}
+        {{ form.location(class="form-control" + (" is-invalid" if form.location.errors else "")) }}
+        {% for error in form.location.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+      </div>
+      <div class="col-md-6">
+        {{ form.organizer.label(class="form-label small fw-semibold") }}
+        {{ form.organizer(class="form-control" + (" is-invalid" if form.organizer.errors else "")) }}
+        {% for error in form.organizer.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+      </div>
+      <div class="col-md-6">
+        {{ form.registration_url.label(class="form-label small fw-semibold") }}
+        {{ form.registration_url(class="form-control" + (" is-invalid" if form.registration_url.errors else ""), type="url") }}
+        {% for error in form.registration_url.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+      </div>
+    </div>
+    <div class="mb-3">
+      {{ form.description.label(class="form-label small fw-semibold") }}
+      {{ form.description(class="form-control" + (" is-invalid" if form.description.errors else "")) }}
+      {% for error in form.description.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+    </div>
+    <div class="d-flex flex-wrap gap-4 mb-4">
+      <div class="form-check">{{ form.is_published(class="form-check-input") }}{{ form.is_published.label(class="form-check-label small fw-semibold") }}</div>
+      <div class="form-check">{{ form.is_demo(class="form-check-input") }}{{ form.is_demo.label(class="form-check-label small fw-semibold") }}</div>
+    </div>
+    <button class="btn btn-cc-primary" type="submit">{{ 'Save Changes' if is_edit else 'Create Event' }}</button>
+  </form>
+</div>
+{% endblock %}

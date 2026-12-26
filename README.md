@@ -2,7 +2,7 @@
 
 CampusConnect is a beginner-friendly, modular Flask web application designed to help college students manage internships, hackathon teams, academic resources, college events, and career guidance in one place.
 
-> **Current Status:** Phases 0–3 are complete. Phases 4–7 remain planned.
+> **Current Status:** Phases 0–4 are complete. Phases 5–7 remain planned.
 
 ## Implemented (Phases 0–3)
 
@@ -21,7 +21,7 @@ CampusConnect is a beginner-friendly, modular Flask web application designed to 
 - Secure login (`/auth/login`) with generic error messages, inactive-account check, open-redirect protection, and CSRF-protected POST logout (`/auth/logout`)
 - Student profile view (`/profile/`), edit (`/profile/edit`) with safe `http`/`https` URL validation, profile completion meter, and full skills CRUD (`/profile/skills/...`) with ownership checks
 - Personalized student dashboard (`/dashboard/`) powered by real database records: KPI cards, Chart.js application breakdown chart, saved internships (`[DEMO]`), upcoming deadlines, teams, upcoming events (`[SAMPLE]`), and notifications with mark-read controls
-- Responsive Bootstrap 5 UI with purple/indigo accent palette, mobile offcanvas sidebar, light/dark theme toggle, accessible forms, empty states, loading states, and custom error pages (`400`/CSRF, `403`, `404`, `500`)
+- Responsive Bootstrap 5 UI with purple/indigo accent palette, mobile offcanvas sidebar, light/dark theme toggle, accessible forms, empty states, loading states, and custom error pages (`400`/CSRF, `403`, `404`, `413`, `500`)
 
 ### Phase 2 — Internship Portal & Application Tracker
 - Public internship browsing with keyword search, work mode, location, skill, stipend, deadline, sorting, and pagination filters; inactive listings are hidden from students.
@@ -39,9 +39,16 @@ CampusConnect is a beginner-friendly, modular Flask web application designed to 
 - Team updates notify requesters, leader request counts appear in workspace navigation, and dashboard links surface a student's teams and the Team Finder.
 - The existing `teams` and `team_members` schema already contains the required fields, so Phase 3 needs no database migration and preserves existing seeded teams and memberships.
 
-## Planned (Phases 4–7)
+### Phase 4 — Study Resources & College Events
+- Authenticated students can upload PDF, Office, text/Markdown, image, or ZIP study materials with subject/semester metadata. Extensions, size, and file signatures are validated; opaque UUID filenames are stored outside `static/`.
+- Uploads stay pending until an admin approves or rejects them. Students can track their submissions; decisions generate notifications. Only approved resources can be downloaded by signed-in users, with download counts and private no-store responses.
+- Browse, search, and filter approved resources by subject and semester. Admin moderation is available from **Review Resources**.
+- Browse published events by keyword, category, and upcoming/past date. Event pages show date, location, organizer, and validated registration links; unpublished drafts are hidden from students.
+- Admins can create, edit, publish, and unpublish events. Fictional/sample events are explicitly labeled. Upcoming published events appear on the student dashboard.
+- Resource review status is added with an idempotent SQLite migration; it preserves existing rows and maps legacy approved resources to `Approved` and other legacy rows to `Pending`. Events use the existing schema.
 
-- **Phase 4:** Study resources (validated upload/download, safe filenames) and college events
+## Planned (Phases 5–7)
+
 - **Phase 5:** Optional Gemini AI career assistant with non-AI fallback
 - **Phase 6:** Rate limiting, admin panel, reported content moderation, security hardening, and UI polish
 - **Phase 7:** Full documentation, architecture guide, and Render deployment configuration (`render.yaml`)
@@ -74,10 +81,11 @@ CampusConnect is a beginner-friendly, modular Flask web application designed to 
    ```powershell
    python scripts/init_db.py
    python scripts/migrate_phase2.py
+   python scripts/migrate_phase4.py
    python scripts/seed_db.py
    ```
 
-   The migration is safe to rerun and is a no-op on a current schema. Run it when upgrading a Phase 0/1 local database.
+   Both migrations are safe to rerun and are no-ops on a current schema. Run them when upgrading an existing database; the Phase 4 migration preserves resource records.
 
 5. **Run the server:**
 
@@ -108,6 +116,15 @@ CampusConnect is a beginner-friendly, modular Flask web application designed to 
 3. Sign back in as the leader, open the team from the dashboard/sidebar, and accept the request. The team should show full/closed and reject additional join requests.
 4. Use another team or edit the maximum size to test rejection and rejected-request resubmission.
 5. Confirm a non-owner receives `403` when attempting to edit or accept/reject requests for that team.
+
+### Manual Phase 4 smoke test
+
+1. Sign in as a student and open **Study Resources**. Upload a small valid `.txt` or PDF file with a title, subject, and semester. Confirm it appears under **My Uploads** as Pending, but is absent from the public library and cannot be downloaded.
+2. Try an empty, unsupported, or renamed/mismatched file; confirm validation errors. A request larger than the configured 5 MB limit should show the branded `413` page.
+3. Sign in as the seeded admin. Open **Review Resources**, approve the upload, then confirm it appears in the library and can be downloaded by a signed-in student. Verify its download count increments. Reject another submission and confirm it stays unavailable.
+4. As an admin, create an event as an unpublished draft and confirm students cannot see its listing or detail page. Publish it, then search/filter by category and date; verify the registration link opens only an HTTP(S) URL.
+5. Edit an event, unpublish it, and confirm it disappears from student listings/dashboard. Confirm upcoming published events link from the dashboard to their detail pages.
+6. As a student, attempt an admin review or event-management URL and confirm access is denied. Submit an admin POST action without a CSRF token and confirm it is rejected.
 
 ## License
 
