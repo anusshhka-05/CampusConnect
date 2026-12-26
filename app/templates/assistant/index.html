@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block title %}AI Career Assistant — CampusConnect{% endblock %}
+
+{% block workspace_content %}
+<div class="mb-4">
+  <span class="badge cc-badge-soft mb-2"><i class="bi bi-stars me-1"></i>Phase 5</span>
+  <h1 class="h3 fw-bold mb-1">AI Career Assistant</h1>
+  <p class="small text-body-secondary mb-0">
+    Get a career roadmap, internship preparation, and verified campus matches based on your profile.
+  </p>
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-5">
+    <section class="cc-card p-4 h-100">
+      <h2 class="h5 fw-bold">What would you like to work on?</h2>
+      <p class="small text-body-secondary">
+        Every answer includes database-verified opportunities. The assistant never submits an application.
+      </p>
+
+      {% if gemini_configured %}
+        <div class="alert alert-info small" role="status">
+          Gemini is configured. Your request stays local unless you check the consent box below.
+        </div>
+      {% else %}
+        <div class="alert alert-secondary small" role="status">
+          Local guidance is ready. No Gemini key is configured, so no external request will be made.
+        </div>
+      {% endif %}
+
+      <form method="post" action="{{ url_for('assistant.index') }}" novalidate>
+        {{ form.hidden_tag() }}
+        <div class="mb-3">
+          {{ form.task.label(class="form-label small fw-semibold") }}
+          {{ form.task(class="form-select" + (" is-invalid" if form.task.errors else "")) }}
+          {% for error in form.task.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="mb-3">
+          {{ form.internship_id.label(class="form-label small fw-semibold") }}
+          {{ form.internship_id(class="form-select" + (" is-invalid" if form.internship_id.errors else "")) }}
+          {% for error in form.internship_id.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+          <div class="form-text">Only active, non-expired listings are available for internship guidance.</div>
+        </div>
+        <div class="mb-3">
+          {{ form.question.label(class="form-label small fw-semibold") }}
+          {{ form.question(class="form-control" + (" is-invalid" if form.question.errors else ""), maxlength="500", placeholder="For example: How can I build experience with the skills I am missing?") }}
+          {% for error in form.question.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+          <div class="form-text">Maximum 500 characters. Do not enter your name, email, contact details, or other sensitive information.</div>
+        </div>
+
+        <div class="rounded-3 border p-3 mb-3">
+          <div class="form-check">
+            {{ form.consent(class="form-check-input") }}
+            {{ form.consent.label(class="form-check-label small fw-semibold") }}
+          </div>
+          <p class="small text-body-secondary mt-2 mb-0">
+            If selected and Gemini is configured, this one request may send your question, skills, branch, semester, and the selected public internship title and required skills to Google. Your name, email, bio, contact links, application history, private notes, resource files, and event/resource records are not sent. Google's
+            <a href="https://ai.google.dev/gemini-api/docs/pricing" target="_blank" rel="noopener noreferrer">free-tier terms</a>
+            state that prompts and responses may be used to improve its products. Leave this unchecked for local-only guidance.
+          </p>
+        </div>
+
+        <button class="btn btn-cc-primary" type="submit">
+          <i class="bi bi-stars me-1"></i>{{ form.submit.label.text }}
+        </button>
+      </form>
+    </section>
+  </div>
+
+  <div class="col-xl-7">
+    {% if result %}
+      <section class="cc-card p-4 mb-4" aria-live="polite">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <h2 class="h5 fw-bold mb-0">Your guidance</h2>
+          {% if result.source == 'gemini' %}
+            <span class="badge text-bg-primary-subtle text-primary border"><i class="bi bi-stars me-1"></i>Gemini-generated</span>
+          {% else %}
+            <span class="badge text-bg-success-subtle text-success border"><i class="bi bi-lightning-charge me-1"></i>Local guidance</span>
+          {% endif %}
+        </div>
+        <p class="small text-body-secondary">{{ result.notice }}</p>
+        <div class="assistant-markdown small">{{ result.rendered_html }}</div>
+        <p class="small text-body-secondary border-top pt-3 mt-3 mb-0">
+          Guidance can be incomplete. Verify details in CampusConnect and with the relevant organizer or employer.
+        </p>
+      </section>
+
+      <section aria-labelledby="verified-matches-title">
+        <div class="mb-3">
+          <h2 id="verified-matches-title" class="h5 fw-bold mb-1">Verified CampusConnect matches</h2>
+          <p class="small text-body-secondary mb-0">These cards come from eligible database records, not generated listings.</p>
+        </div>
+
+        <div class="row g-3">
+          {% for internship, match in result.recommendations.internships %}
+            <div class="col-md-6">
+              <article class="cc-card p-3 h-100">
+                <div class="d-flex justify-content-between gap-2 mb-2">
+                  <span class="badge cc-badge-soft">Internship</span>
+                  {% if internship.is_demo %}<span class="badge text-bg-warning-subtle text-warning-emphasis border">DEMO</span>{% endif %}
+                </div>
+                <h3 class="h6 fw-bold">{{ internship.title }}</h3>
+                <p class="small text-body-secondary">{{ internship.company }} · {{ match.score if match.score is not none else '—' }}% skill match</p>
+                <a class="btn btn-sm btn-cc-outline" href="{{ url_for('internships.detail', internship_id=internship.id) }}">View eligible listing</a>
+              </article>
+            </div>
+          {% endfor %}
+
+          {% for resource in result.recommendations.resources %}
+            <div class="col-md-6">
+              <article class="cc-card p-3 h-100">
+                <span class="badge cc-badge-soft mb-2">Approved study resource</span>
+                <h3 class="h6 fw-bold">{{ resource.title }}</h3>
+                <p class="small text-body-secondary">{{ resource.subject }} · Semester {{ resource.semester }}</p>
+                <a class="btn btn-sm btn-cc-outline" href="{{ url_for('resources.download', resource_id=resource.id) }}">View approved resource</a>
+              </article>
+            </div>
+          {% endfor %}
+
+          {% for event in result.recommendations.events %}
+            <div class="col-md-6">
+              <article class="cc-card p-3 h-100">
+                <div class="d-flex justify-content-between gap-2 mb-2">
+                  <span class="badge cc-badge-soft">Upcoming event</span>
+                  {% if event.is_demo %}<span class="badge text-bg-warning-subtle text-warning-emphasis border">SAMPLE</span>{% endif %}
+                </div>
+                <h3 class="h6 fw-bold">{{ event.title }}</h3>
+                <p class="small text-body-secondary">{{ event.category }} · {{ event.event_date.strftime('%d %b %Y · %H:%M UTC') }}</p>
+                <a class="btn btn-sm btn-cc-outline" href="{{ url_for('events.detail', event_id=event.id) }}">View published event</a>
+              </article>
+            </div>
+          {% endfor %}
+        </div>
+
+        {% if not (result.recommendations.internships or result.recommendations.resources or result.recommendations.events) %}
+          <div class="cc-card cc-empty-state p-4">
+            <i class="bi bi-search d-block mb-2"></i>
+            <h3 class="h6 fw-bold">No eligible matches right now</h3>
+            <p class="small mb-0">No active internship, approved resource, or upcoming published event matches your current filters.</p>
+          </div>
+        {% endif %}
+      </section>
+    {% else %}
+      <div class="cc-card cc-empty-state p-5 h-100">
+        <i class="bi bi-stars d-block mb-2"></i>
+        <h2 class="h5 fw-bold">Guidance grounded in your campus data</h2>
+        <p class="small mb-0">
+          Choose a guidance type to begin. Verified internship, resource, and event suggestions are always selected from the database.
+        </p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

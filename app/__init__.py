@@ -99,8 +99,9 @@ def create_app(config_name: str | None = None) -> Flask:
             }
         return {"unread_notifications_count": 0, "pending_team_requests": 0}
 
-    # Register blueprints (more blueprints will be added in Phase 5)
+    # Register feature blueprints
     from app.routes.admin_internships import admin_internships_bp
+    from app.routes.assistant import assistant_bp
     from app.routes.applications import applications_bp
     from app.routes.auth import auth_bp
     from app.routes.dashboard import dashboard_bp
@@ -121,6 +122,7 @@ def create_app(config_name: str | None = None) -> Flask:
     app.register_blueprint(teams_bp)
     app.register_blueprint(resources_bp)
     app.register_blueprint(events_bp)
+    app.register_blueprint(assistant_bp)
 
     # Clean, user-friendly error pages (never expose internal tracebacks)
     @app.errorhandler(CSRFError)

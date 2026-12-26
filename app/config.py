@@ -79,7 +79,10 @@ class BaseConfig:
 
     # Gemini AI settings (used in Phase 5 — never sent to the frontend)
     GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
-    GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+    GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+    GEMINI_TIMEOUT_MS = 15_000
+    GEMINI_MAX_OUTPUT_TOKENS = 2_048
+    AI_MAX_REQUEST_BYTES = 16 * 1024
 
     @staticmethod
     def init_app(app) -> None:

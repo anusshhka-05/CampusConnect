@@ -56,3 +56,7 @@ The `teams` and `team_members` tables already contain Phase 3's team details, le
 ## Phase 4 SQLite Upgrade
 
 Run `python scripts/migrate_phase4.py` after `scripts/init_db.py` when upgrading an existing SQLite database. The idempotent migration adds the constrained `resources.review_status` column and index without deleting resource rows. Existing `is_approved = 1` records become `Approved`; other legacy records become `Pending` because their prior review decision cannot be distinguished. It verifies row counts and foreign keys before committing. Fresh databases already created with the current models need no schema change; the event model required no Phase 4 migration.
+
+## Phase 5 Database Compatibility
+
+The AI Assistant reads the existing profile, skill, internship, approved-resource, and published-event records. It does not create tables, persist prompts or responses, or require a migration. Gemini receives only per-request consented, minimized profile and selected public internship context; resource/event recommendations are selected locally from eligible records.

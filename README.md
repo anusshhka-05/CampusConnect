@@ -2,9 +2,9 @@
 
 CampusConnect is a beginner-friendly, modular Flask web application designed to help college students manage internships, hackathon teams, academic resources, college events, and career guidance in one place.
 
-> **Current Status:** Phases 0–4 are complete. Phases 5–7 remain planned.
+> **Current Status:** Phases 0–5 are complete. Phases 6–7 remain planned.
 
-## Implemented (Phases 0–3)
+## Implemented (Phases 0–5)
 
 ### Phase 0 — Foundation & Database
 - Flask application factory (`create_app`) in `app/__init__.py`
@@ -47,9 +47,15 @@ CampusConnect is a beginner-friendly, modular Flask web application designed to 
 - Admins can create, edit, publish, and unpublish events. Fictional/sample events are explicitly labeled. Upcoming published events appear on the student dashboard.
 - Resource review status is added with an idempotent SQLite migration; it preserves existing rows and maps legacy approved resources to `Approved` and other legacy rows to `Pending`. Events use the existing schema.
 
-## Planned (Phases 5–7)
+### Phase 5 — AI Career Assistant
+- Authenticated students can request a profile-aware career roadmap, internship skill-gap guidance, interview practice, and relevant campus opportunities.
+- Gemini uses the existing `google-genai` integration only when a key is configured and the student explicitly consents for that request. Only the question, skills, branch/semester, and selected public internship fields are sent; account identifiers, contact details, applications, private notes, resource records/files, and event records are excluded.
+- Gemini output is labeled and rendered as sanitized Markdown; raw HTML, unsafe attributes, and unsafe URL schemes are stripped. Responses allow up to 2,048 output tokens, and truncated responses fall back to local guidance. Requests are size-bounded and timed out. Consent is reset after every submission; missing consent, provider errors, or a missing key use clearly labeled local guidance.
+- Local guidance works without internet or a Gemini key. Internship cards use active, non-expired listings; resource cards use approved resources for the student's semester; event cards use published upcoming events. These recommendations come from the database, not generated listings.
+- Prompts and conversation history are not stored. Phase 5 adds no database tables or migrations.
 
-- **Phase 5:** Optional Gemini AI career assistant with non-AI fallback
+## Planned (Phases 6–7)
+
 - **Phase 6:** Rate limiting, admin panel, reported content moderation, security hardening, and UI polish
 - **Phase 7:** Full documentation, architecture guide, and Render deployment configuration (`render.yaml`)
 
@@ -75,6 +81,7 @@ CampusConnect is a beginner-friendly, modular Flask web application designed to 
    ```
 
    Edit `.env` and set a strong `SECRET_KEY`. Never commit `.env`.
+   Gemini is optional: leave `GEMINI_API_KEY` blank to use local guidance. To try Gemini, configure an eligible Google AI Studio free-tier key and model in `.env`; the default model is `gemini-3.5-flash-lite`. Do not enable billing. Free-tier prompts may be used to improve Google's products, and the assistant asks for consent before each external request. Free model availability and quotas can change.
 
 4. **Initialize and seed the SQLite database (fictional demo data):**
 
@@ -125,6 +132,15 @@ CampusConnect is a beginner-friendly, modular Flask web application designed to 
 4. As an admin, create an event as an unpublished draft and confirm students cannot see its listing or detail page. Publish it, then search/filter by category and date; verify the registration link opens only an HTTP(S) URL.
 5. Edit an event, unpublish it, and confirm it disappears from student listings/dashboard. Confirm upcoming published events link from the dashboard to their detail pages.
 6. As a student, attempt an admin review or event-management URL and confirm access is denied. Submit an admin POST action without a CSRF token and confirm it is rejected.
+
+### Manual Phase 5 smoke test
+
+1. Sign in as a student, add at least one skill to the profile, and open `/assistant/` (or use **AI Career Assistant** in the sidebar).
+2. With `GEMINI_API_KEY` blank, request a career roadmap and campus opportunities. Confirm the response is labeled **Local guidance**, works offline, and only shows eligible database-backed cards.
+3. Try internship skill-gap and interview-practice modes with an active, non-expired internship. Confirm expired/inactive listings cannot be selected.
+4. Request a three-month roadmap and verify it includes Week 1 through Week 12. Optionally configure an eligible free-tier Gemini key/model in `.env` and restart the app; submit with consent and confirm **Gemini-generated** labeling and formatted Markdown. Leave consent unchecked and confirm the result stays local.
+5. Temporarily simulate provider failure (for example, disconnect the network) and confirm local guidance appears. Confirm names, email, bio, application history, and private resources are not sent in provider context, and the API key never appears in the browser.
+6. Confirm unsafe HTML/attributes and `javascript:` links in generated Markdown are removed. Test a question over 500 characters and a request exceeding the assistant's byte limit; both must be rejected. Test on mobile width and in dark mode.
 
 ## License
 

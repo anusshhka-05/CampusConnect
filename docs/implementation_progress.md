@@ -9,7 +9,7 @@ Last updated: 2026-12-27
 - [x] **Phase 2:** Internship portal and application tracker
 - [x] **Phase 3:** Hackathon team finder
 - [x] **Phase 4:** Study resources and events
-- [ ] **Phase 5:** AI career assistant
+- [x] **Phase 5:** AI career assistant
 - [ ] **Phase 6:** Security, testing and UI polish
 - [ ] **Phase 7:** Documentation and deployment preparation
 
@@ -70,16 +70,29 @@ Last updated: 2026-12-27
 - Added an idempotent SQLite migration for resource review states that preserves existing rows and verifies row counts and foreign keys. Event schema was reused without changes.
 - Added Phase 4 tests for upload content, permissions, review, secure downloads, counts, migration preservation, event management/publication, dashboard integration, and CSRF.
 
+## Phase 5 — Completed Tasks
+
+- Added a student-only, CSRF-protected guided assistant for career roadmaps, internship skill gaps, interview practice, and campus opportunities.
+- Added Gemini integration using the existing `google-genai` SDK and optional environment key. Each external call requires explicit per-request consent; only the question, skills, branch/semester, and selected active internship metadata are sent.
+- Excluded account identifiers, contact information, profile bio, application status/notes, resource/event records, and uploaded files from provider context. Prompts and responses are not persisted.
+- Added bounded input size, question length, context counts, 2,048 generated output tokens, and request timeout. A Gemini token-truncated response, provider/API/network failure, or other unusable response returns clearly labeled local guidance.
+- Added deterministic offline guidance and verified database cards. Internship suggestions exclude inactive/expired listings; resource suggestions require approval and match the student's semester; event suggestions require publication and a future event date.
+- Enabled the Assistant in the responsive navbar/sidebar, homepage, and dashboard. Model output renders as sanitized Markdown (headings, paragraphs, emphasis, and lists); raw HTML, unsafe attributes, and unsafe URL schemes are removed. Consent is unchecked initially and reset after each submission. The page discloses Google free-tier data use before consent.
+- Set the default Gemini model to `gemini-3.5-flash-lite`; model ID and free-tier availability remain configurable. Career-roadmap instructions require all 12 weeks, and responses marked as token-truncated are not shown as complete.
+- No Phase 5 database schema change or migration was needed. `google-genai` was already declared; `httpx` is declared directly for transport-failure handling.
+- Added mocked Gemini success/failure, consent, privacy isolation, prompt-injection policy, request bounds, eligibility filtering, CSRF, and local-fallback tests.
+
 ## Pending Tasks
 
-- Phases 5–7: Gemini AI assistant with fallback, content moderation/rate limiting, full architecture docs, and `render.yaml`.
+- Phases 6–7: content moderation/rate limiting, full architecture docs, and `render.yaml`.
 
 ## Test Results
 
-- `pytest` (all Phase 0–4 suites): **55 passed** (Python 3.14.3, pytest 8.4.2).
+- `pytest` (all Phase 0–5 suites): **70 passed** (Python 3.14.3, pytest 8.4.2; one third-party SDK deprecation warning).
   - Phase 0 foundation: **13/13 passed**; Phase 1 auth/profile/dashboard: **13/13 passed**.
   - Phase 2 internship portal/tracker: **6/6 passed**; Phase 3 team finder: **11/11 passed**.
 - Phase 4 resources/events: **12/12 passed**, including file validation, private storage, review permissions, secure downloads, event URL/publication behavior, migration preservation, dashboard integration, and CSRF.
+- Phase 5 AI assistant: **15/15 passed**, including Markdown sanitization, malicious HTML/URL handling, 12-week roadmap instructions, token truncation fallback, consent reset, mocked Gemini success/failure, local fallback, privacy, eligibility filters, request limits, and CSRF.
 - Existing SQLite team schema inspected before Phase 3: all required columns present; 1 team, 2 memberships, and no foreign-key errors. No data migration was needed.
 - Reinitialization test preserves existing team and membership rows; local database smoke test returned `200` for `/teams/`, a team detail, and `/health` with the database connected.
 - Phase 4 migration applied to the local SQLite database: 0 resource rows and all 3 event rows preserved; foreign-key check clean. Application startup and `/health`, `/resources/`, and `/events/` returned `200`.
@@ -87,6 +100,7 @@ Last updated: 2026-12-27
 ## Known Limitations
 
 - Bootstrap 5, Bootstrap Icons, and Chart.js load from jsDelivr CDN; offline browsers will still see readable layout via local `style.css` without CDN icons/charts.
-- Sidebar AI Assistant item for Phase 5 remains a non-clickable upcoming module label.
+- Gemini free-tier availability/quotas and eligible model IDs can change. The provider's current free tier may use prompts/responses to improve its products; the UI discloses this and requires consent per request. Career roadmaps use a 2,048-token response budget; outputs marked truncated fall back locally.
+- Phase 5 bounds each request but does not add persistent per-user rate limiting; that remains in Phase 6.
 - Rate limiting and reported-content moderation are planned for later phases; Phase 2 includes internship listing administration only.
 - `gunicorn` and a PostgreSQL driver will be added in Phase 7 alongside `render.yaml`.

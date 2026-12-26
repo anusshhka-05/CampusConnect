@@ -6,7 +6,7 @@
     <title>{% block title %}CampusConnect — Smart Student Ecosystem{% endblock %}</title>
     <meta
       name="description"
-      content="CampusConnect helps college students manage profiles, internships, hackathon teams, study resources, and college events."
+      content="CampusConnect helps college students manage profiles, internships, hackathon teams, study resources, college events, and career guidance."
     />
     <!-- Apply saved theme early to reduce flicker -->
     <script>
@@ -37,7 +37,7 @@
     <nav class="navbar navbar-expand-lg cc-navbar sticky-top" aria-label="Primary navigation">
       <div class="container-fluid px-3 px-lg-4">
         <div class="d-flex align-items-center gap-2">
-          {% if current_user.is_authenticated and request.endpoint and (request.endpoint.startswith('dashboard.') or request.endpoint.startswith('profile.') or request.endpoint.startswith('internships.') or request.endpoint.startswith('applications.') or request.endpoint.startswith('admin_internships.') or request.endpoint.startswith('teams.') or request.endpoint.startswith('resources.') or request.endpoint.startswith('events.')) %}
+          {% if current_user.is_authenticated and request.endpoint and (request.endpoint.startswith('dashboard.') or request.endpoint.startswith('profile.') or request.endpoint.startswith('internships.') or request.endpoint.startswith('applications.') or request.endpoint.startswith('admin_internships.') or request.endpoint.startswith('teams.') or request.endpoint.startswith('resources.') or request.endpoint.startswith('events.') or request.endpoint.startswith('assistant.')) %}
             <button
               class="btn btn-sm btn-outline-secondary d-lg-none"
               type="button"
@@ -127,6 +127,14 @@
                   My Profile
                 </a>
               </li>
+              <li class="nav-item">
+                <a
+                  class="nav-link {% if request.endpoint and request.endpoint.startswith('assistant.') %}active fw-semibold{% endif %}"
+                  href="{{ url_for('assistant.index') }}"
+                >
+                  AI Assistant
+                </a>
+              </li>
             {% else %}
               <li class="nav-item">
                 <a class="nav-link" href="{{ url_for('main.index') }}#features">Features</a>
@@ -171,7 +179,7 @@
     </nav>
 
     <!-- Workspace Layout (Sidebar shown on workspace pages when signed in) -->
-    {% if current_user.is_authenticated and request.endpoint and (request.endpoint.startswith('dashboard.') or request.endpoint.startswith('profile.') or request.endpoint.startswith('internships.') or request.endpoint.startswith('applications.') or request.endpoint.startswith('admin_internships.') or request.endpoint.startswith('teams.') or request.endpoint.startswith('resources.') or request.endpoint.startswith('events.')) %}
+    {% if current_user.is_authenticated and request.endpoint and (request.endpoint.startswith('dashboard.') or request.endpoint.startswith('profile.') or request.endpoint.startswith('internships.') or request.endpoint.startswith('applications.') or request.endpoint.startswith('admin_internships.') or request.endpoint.startswith('teams.') or request.endpoint.startswith('resources.') or request.endpoint.startswith('events.') or request.endpoint.startswith('assistant.')) %}
       <div class="cc-app-shell">
         <aside class="cc-sidebar d-none d-lg-flex flex-column p-3" aria-label="Student sidebar">
           {% include "partials/sidebar_nav.html" %}
@@ -217,13 +225,14 @@
             <i class="bi bi-mortarboard-fill text-primary"></i>
             <span><strong>CampusConnect</strong> — Smart Student Ecosystem (Portfolio Project)</span>
           </div>
-          <div class="d-flex align-items-center gap-3">
+          <div class="d-flex align-items-center justify-content-center flex-wrap gap-3">
             <a class="link-secondary text-decoration-none" href="{{ url_for('main.index') }}">Home</a>
             <a class="link-secondary text-decoration-none" href="{{ url_for('internships.index') }}">Internships</a>
             <a class="link-secondary text-decoration-none" href="{{ url_for('teams.index') }}">Teams</a>
             <a class="link-secondary text-decoration-none" href="{{ url_for('resources.index') }}">Resources</a>
             <a class="link-secondary text-decoration-none" href="{{ url_for('events.index') }}">Events</a>
             {% if current_user.is_authenticated %}
+              <a class="link-secondary text-decoration-none" href="{{ url_for('assistant.index') }}">AI Assistant</a>
               <a class="link-secondary text-decoration-none" href="{{ url_for('applications.index') }}">Applications</a>
               <a class="link-secondary text-decoration-none" href="{{ url_for('dashboard.index') }}">Dashboard</a>
               <a class="link-secondary text-decoration-none" href="{{ url_for('profile.view_profile') }}">Profile</a>
