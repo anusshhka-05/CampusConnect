@@ -59,8 +59,11 @@ class Team(db.Model):
         return [s.strip() for s in self.required_skills.split(",") if s.strip()]
 
     def accepted_member_count(self) -> int:
-        """Count accepted members (including the owner if recorded)."""
-        return sum(1 for m in self.members if m.status == "Accepted")
+        """Count accepted members and include the owner if their row is missing."""
+        accepted = [member for member in self.members if member.status == "Accepted"]
+        if any(member.user_id == self.owner_id for member in accepted):
+            return len(accepted)
+        return len(accepted) + 1
 
     def __repr__(self) -> str:
         return f"<Team id={self.id} name={self.name!r} max_members={self.max_members}>"

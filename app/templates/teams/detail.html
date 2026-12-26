@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}{{ team.name }} — Team Finder — CampusConnect{% endblock %}
+
+{% block workspace_content %}
+<div class="mb-3"><a class="btn btn-sm btn-outline-secondary" href="{{ url_for('teams.index') }}"><i class="bi bi-arrow-left me-1"></i>Back to Team Finder</a></div>
+<div class="row g-4">
+  <div class="col-lg-8">
+    <section class="cc-card p-4 p-md-5">
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <span class="badge {% if available %}text-bg-success-subtle text-success{% else %}text-bg-secondary-subtle text-secondary{% endif %} border">{{ 'Recruiting' if available else 'Closed / Full' }}</span>
+        <span class="badge cc-badge-soft">{{ accepted_count }} / {{ team.max_members }} members</span>
+      </div>
+      <h1 class="h3 fw-bold mb-1">{{ team.name }}</h1>
+      <p class="text-body-secondary mb-4">{{ team.event_name or 'Project Team' }} · Led by {{ team.owner.full_name }}</p>
+      <h2 class="h5 fw-bold">About the Team</h2>
+      <p class="text-body-secondary mb-4" style="white-space: pre-line;">{{ team.description }}</p>
+      <h2 class="h5 fw-bold mb-2">Skills Needed</h2>
+      {% if team.skills_list() %}
+        <div class="d-flex flex-wrap gap-2 mb-4">{% for skill in team.skills_list() %}<span class="badge text-bg-body-tertiary border text-body px-3 py-2 fw-normal">{{ skill }}</span>{% endfor %}</div>
+      {% else %}
+        <p class="small text-body-secondary mb-4">No specific skills required.</p>
+      {% endif %}
+
+      {% if current_user.is_authenticated and match %}
+        <div class="p-3 rounded-3 bg-body-tertiary">
+          <div class="d-flex justify-content-between gap-2">
+            <strong class="small">Your Skill Match</strong>
+            <span class="badge cc-badge-soft">{% if match.score is not none %}{{ match.score }}% · {% endif %}{{ match.label }}</span>
+          </div>
+          {% if match.has_student_skills and match.matched_skills %}
+            <div class="small mt-2">You bring: {{ match.matched_skills|join(', ') }}</div>
+          {% endif %}
+          {% if match.missing_skills %}
+            <div class="small text-body-secondary mt-1">Still needed: {{ match.missing_skills|join(', ') }}</div>
+          {% endif %}
+        </div>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="col-lg-4">
+    <section class="cc-card p-4 mb-4">
+      {% if current_user.is_authenticated and current_user.id == team.owner_id %}
+        <h2 class="h6 fw-bold mb-3">Team Leader Controls</h2>
+        <a class="btn btn-cc-primary w-100 mb-3" href="{{ url_for('teams.edit', team_id=team.id) }}"><i class="bi bi-pencil-square me-1"></i>Edit Team</a>
+        <h3 class="small fw-semibold">Accepted Members ({{ accepted_count }})</h3>
+        {% if accepted_members %}
+          <ul class="list-group list-group-flush mb-3">
+            {% for member in accepted_members %}
+              <li class="list-group-item px-0 bg-transparent small d-flex justify-content-between"><span>{{ member.user.full_name }}</span><span class="text-body-secondary">{{ member.role }}</span></li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="small text-body-secondary">You are leading this team.</p>
+        {% endif %}
+        <h3 class="small fw-semibold">Pending Requests ({{ pending_requests|length }})</h3>
+        {% if pending_requests %}
+          {% for member in pending_requests %}
+            <div class="border rounded-3 p-3 mb-2">
+              <div class="small fw-semibold">{{ member.user.full_name }}</div>
+              {% if member.message %}<p class="small text-body-secondary mb-2">{{ member.message }}</p>{% endif %}
+              <div class="d-flex gap-2">
+                <form method="post" action="{{ url_for('teams.accept_request', team_id=team.id, request_id=member.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <button class="btn btn-sm btn-cc-primary" type="submit" {% if not available %}disabled{% endif %}>Accept</button>
+                </form>
+                <form method="post" action="{{ url_for('teams.reject_request', team_id=team.id, request_id=member.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <button class="btn btn-sm btn-outline-danger" type="submit">Reject</button>
+                </form>
+              </div>
+            </div>
+          {% endfor %}
+        {% else %}
+          <p class="small text-body-secondary mb-0">No pending join requests.</p>
+        {% endif %}
+      {% elif current_user.is_authenticated and not current_user.is_admin %}
+        <h2 class="h6 fw-bold mb-3">Join this Team</h2>
+        {% if membership %}
+          <p class="small">Your request status: <span class="badge cc-badge-soft">{{ membership.status }}</span></p>
+          {% if membership.status == 'Rejected' and available %}
+            <form method="post" action="{{ url_for('teams.request_to_join', team_id=team.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <label class="form-label small" for="retry-message">Update your message (optional)</label>
+              <input id="retry-message" class="form-control mb-2" name="message" maxlength="300" />
+              <button class="btn btn-cc-primary w-100" type="submit">Request Again</button>
+            </form>
+          {% endif %}
+        {% elif available %}
+          <form method="post" action="{{ url_for('teams.request_to_join', team_id=team.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <label class="form-label small" for="join-message">Message to the Team Leader (optional)</label>
+            <textarea id="join-message" class="form-control mb-3" name="message" rows="3" maxlength="300"></textarea>
+            <button class="btn btn-cc-primary w-100" type="submit">Request to Join</button>
+          </form>
+        {% else %}
+          <p class="small text-body-secondary mb-0">This team is not currently accepting requests.</p>
+        {% endif %}
+      {% elif not current_user.is_authenticated %}
+        <h2 class="h6 fw-bold mb-2">Interested?</h2>
+        <p class="small text-body-secondary">Sign in to see your skill match and request to join.</p>
+        <a class="btn btn-cc-primary w-100" href="{{ url_for('auth.login', next=request.path) }}">Sign In</a>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

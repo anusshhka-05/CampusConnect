@@ -1,0 +1,114 @@
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Hackathon Team Finder</h1>
+    <p class="text-body-secondary small mb-0">Find collaborators by hackathon, skills, and team availability.</p>
+  </div>
+  {% if current_user.is_authenticated and not current_user.is_admin %}
+    <a class="btn btn-cc-primary" href="{{ url_for('teams.create') }}">
+      <i class="bi bi-plus-lg me-1"></i>Create a Team
+    </a>
+  {% elif not current_user.is_authenticated %}
+    <a class="btn btn-cc-primary" href="{{ url_for('auth.login') }}">Sign in to create or join a team</a>
+  {% endif %}
+</div>
+
+{% if current_user.is_authenticated and not has_student_skills %}
+  <div class="alert alert-info d-flex flex-column flex-sm-row justify-content-between gap-2 mb-4">
+    <span class="small">Add profile skills to see personalized team matches.</span>
+    <a class="btn btn-sm btn-outline-primary" href="{{ url_for('profile.view_profile') }}">Add Skills</a>
+  </div>
+{% endif %}
+
+<form method="get" action="{{ url_for('teams.index') }}" class="cc-card p-3 p-md-4 mb-4" aria-label="Search and filter teams">
+  <div class="row g-3 align-items-end">
+    <div class="col-md-5">
+      <label class="form-label small fw-semibold" for="team-search">Search teams</label>
+      <input id="team-search" class="form-control" type="search" name="q" value="{{ search_q }}" placeholder="Team, hackathon, skills..." />
+    </div>
+    <div class="col-sm-6 col-md-3">
+      <label class="form-label small fw-semibold" for="team-skill">Required skill</label>
+      <select id="team-skill" class="form-select" name="skill">
+        <option value="">All skills</option>
+        {% for skill in skill_options %}
+          <option value="{{ skill }}" {% if skill_filter|lower == skill|lower %}selected{% endif %}>{{ skill }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-sm-6 col-md-2">
+      <label class="form-label small fw-semibold" for="team-availability">Availability</label>
+      <select id="team-availability" class="form-select" name="availability">
+        <option value="open" {% if availability == 'open' %}selected{% endif %}>Recruiting</option>
+        <option value="closed" {% if availability == 'closed' %}selected{% endif %}>Closed / Full</option>
+        <option value="all" {% if availability == 'all' %}selected{% endif %}>All teams</option>
+      </select>
+    </div>
+    <div class="col-sm-6 col-md-2">
+      <label class="form-label small fw-semibold" for="team-sort">Sort</label>
+      <select id="team-sort" class="form-select" name="sort">
+        <option value="latest" {% if sort_by == 'latest' %}selected{% endif %}>Newest</option>
+        {% if current_user.is_authenticated %}
+          <option value="match" {% if sort_by == 'match' %}selected{% endif %}>Best match</option>
+        {% endif %}
+      </select>
+    </div>
+    <div class="col-12 d-flex justify-content-end gap-2">
+      <button class="btn btn-cc-primary" type="submit"><i class="bi bi-funnel me-1"></i>Filter</button>
+      <a class="btn btn-outline-secondary" href="{{ url_for('teams.index') }}">Reset</a>
+    </div>
+  </div>
+</form>
+
+<p class="small text-body-secondary mb-3">{{ teams|length }} team{{ '' if teams|length == 1 else 's' }} found</p>
+{% if teams %}
+  <div class="row g-4">
+    {% for team in teams %}
+      {% set match = matches[team.id] %}
+      {% set membership = membership_map.get(team.id) %}
+      <div class="col-md-6 col-xl-4">
+        <article class="cc-card cc-feature-card p-4 h-100 d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+            <span class="badge {% if available[team.id] %}text-bg-success-subtle text-success{% else %}text-bg-secondary-subtle text-secondary{% endif %} border">
+              {{ 'Recruiting' if available[team.id] else 'Closed / Full' }}
+            </span>
+            {% if current_user.is_authenticated and match.score is not none %}
+              <span class="badge cc-badge-soft">{{ match.score }}% match</span>
+            {% endif %}
+          </div>
+          <h2 class="h5 fw-bold mb-1">
+            <a class="text-decoration-none text-reset" href="{{ url_for('teams.detail', team_id=team.id) }}">{{ team.name }}</a>
+          </h2>
+          <div class="small text-body-secondary mb-2">{{ team.event_name or 'Project Team' }} · Led by {{ team.owner.full_name }}</div>
+          <p class="small text-body-secondary mb-3">{{ team.description|truncate(180) }}</p>
+          {% if team.skills_list() %}
+            <div class="d-flex flex-wrap gap-1 mb-3">
+              {% for skill in team.skills_list() %}
+                <span class="badge text-bg-body-tertiary border text-body fw-normal">{{ skill }}</span>
+              {% endfor %}
+            </div>
+          {% endif %}
+          <div class="small text-body-secondary mb-3">{{ accepted_counts[team.id] }} / {{ team.max_members }} members</div>
+          {% if current_user.is_authenticated and match.missing_skills and match.has_student_skills %}
+            <div class="small text-body-secondary mb-3">Skills to contribute: {{ match.matched_skills|join(', ') if match.matched_skills else 'Explore the team details' }}</div>
+          {% endif %}
+          <div class="mt-auto d-flex justify-content-between align-items-center border-top pt-3">
+            <a class="btn btn-sm btn-cc-outline" href="{{ url_for('teams.detail', team_id=team.id) }}">View Team</a>
+            {% if membership %}
+              <span class="badge cc-badge-soft">{{ membership.status }}</span>
+            {% elif current_user.is_authenticated and team.owner_id == current_user.id %}
+              <span class="badge cc-badge-soft">Leader</span>
+            {% endif %}
+          </div>
+        </article>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="cc-card cc-empty-state p-5">
+    <i class="bi bi-people d-block mb-2"></i>
+    <h2 class="h5 fw-bold">No teams match these filters</h2>
+    <p class="small mb-3">Try another skill or search, or create a team of your own.</p>
+    {% if current_user.is_authenticated and not current_user.is_admin %}
+      <a class="btn btn-cc-primary" href="{{ url_for('teams.create') }}">Create a Team</a>
+    {% endif %}
+  </div>
+{% endif %}

@@ -18,6 +18,9 @@
     <a class="btn btn-sm btn-cc-primary" href="{{ url_for('internships.index') }}">
       <i class="bi bi-search me-1"></i>Explore Internships
     </a>
+    <a class="btn btn-sm btn-cc-outline" href="{{ url_for('teams.index') }}">
+      <i class="bi bi-people me-1"></i>Find a Team
+    </a>
   </div>
 </div>
 
@@ -311,13 +314,18 @@
 <div class="row g-4">
   <div class="col-lg-6">
     <div class="cc-card p-4 h-100">
-      <h2 class="h6 fw-bold mb-3">My Hackathon Teams</h2>
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h6 fw-bold mb-0">My Hackathon Teams</h2>
+        <a class="small text-decoration-none" href="{{ url_for('teams.index') }}">
+          Find a team{% if pending_team_requests > 0 %} · {{ pending_team_requests }} pending request{{ '' if pending_team_requests == 1 else 's' }}{% endif %}
+        </a>
+      </div>
       {% if my_memberships %}
         <div class="list-group list-group-flush">
           {% for member in my_memberships %}
             <div class="list-group-item px-0 py-2 bg-transparent d-flex justify-content-between align-items-center gap-2">
               <div class="min-w-0">
-                <div class="fw-semibold small text-truncate">{{ member.team.name }}</div>
+                <a class="fw-semibold small text-truncate text-reset text-decoration-none" href="{{ url_for('teams.detail', team_id=member.team.id) }}">{{ member.team.name }}</a>
                 <div class="small text-body-secondary text-truncate">
                   {{ member.team.event_name or 'Project Team' }} · Role: {{ member.role }}
                 </div>
@@ -332,7 +340,8 @@
         <div class="cc-empty-state">
           <i class="bi bi-people d-block mb-2"></i>
           <h3 class="h6 fw-semibold">Not in a team yet</h3>
-          <p class="small mb-0">Team creation and join requests launch in Phase 3.</p>
+          <p class="small mb-2">Create a team or find collaborators for your next hackathon.</p>
+          <a class="btn btn-sm btn-cc-outline" href="{{ url_for('teams.index') }}">Explore Teams</a>
         </div>
       {% endif %}
     </div>

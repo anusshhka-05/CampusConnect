@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}Hackathon Team Finder — CampusConnect{% endblock %}
+
+{% block workspace_content %}
+  {% include "teams/_list_content.html" %}
+{% endblock %}
+
+{% block content %}
+  <div class="container py-4">
+    {% include "partials/flash_messages.html" %}
+    {% include "teams/_list_content.html" %}
+  </div>
+{% endblock %}

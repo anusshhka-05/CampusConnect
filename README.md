@@ -2,9 +2,9 @@
 
 CampusConnect is a beginner-friendly, modular Flask web application designed to help college students manage internships, hackathon teams, academic resources, college events, and career guidance in one place.
 
-> **Current Status:** Phases 0–2 are complete. Phases 3–7 remain planned.
+> **Current Status:** Phases 0–3 are complete. Phases 4–7 remain planned.
 
-## Implemented (Phases 0–2)
+## Implemented (Phases 0–3)
 
 ### Phase 0 — Foundation & Database
 - Flask application factory (`create_app`) in `app/__init__.py`
@@ -31,9 +31,16 @@ CampusConnect is a beginner-friendly, modular Flask web application designed to 
 - Admin-only internship listing create/edit/activate/deactivate routes with validated external URLs; deactivation preserves application history.
 - SQLite migration helper preserves application rows while adding interview dates and expanded statuses.
 
-## Planned (Phases 3–7)
+### Phase 3 — Hackathon Team Finder
+- Students can create and edit teams with an event name, description, required skills, maximum size, and recruiting availability; the leader is recorded as the first accepted member.
+- Browse, search, skill-filter, and availability-filter teams; signed-in students see explainable profile-skill matches and can sort by match.
+- Join requests include an optional message; leaders alone can accept or reject pending requests. Rejected requests may be resubmitted without creating duplicate membership rows.
+- Role and ownership checks protect team management and requests; accepted-member capacity is checked before every request/accept and full teams stop recruiting.
+- Team updates notify requesters, leader request counts appear in workspace navigation, and dashboard links surface a student's teams and the Team Finder.
+- The existing `teams` and `team_members` schema already contains the required fields, so Phase 3 needs no database migration and preserves existing seeded teams and memberships.
 
-- **Phase 3:** Hackathon team finder, join requests, and owner accept/reject workflows
+## Planned (Phases 4–7)
+
 - **Phase 4:** Study resources (validated upload/download, safe filenames) and college events
 - **Phase 5:** Optional Gemini AI career assistant with non-AI fallback
 - **Phase 6:** Rate limiting, admin panel, reported content moderation, security hardening, and UI polish
@@ -93,6 +100,14 @@ CampusConnect is a beginner-friendly, modular Flask web application designed to 
 3. Save a listing, open `/applications/`, edit its status/notes/dates, and verify those details persist after refresh.
 4. Mark an open listing as Applied; confirm the reminder says external applications must be submitted on the company site. Try an expired listing and confirm it is blocked.
 5. Sign out and sign in as the seeded admin (`admin@campusconnect.local` / `ChangeMe123!`, unless `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` were configured). Create or edit a listing, then deactivate it and confirm its prior tracker record remains.
+
+### Manual Phase 3 smoke test
+
+1. Sign in as a student and open **Team Finder** or `/teams/`; create a team with an event, skills, and a maximum size of 2.
+2. Sign in as another student, filter/search for the team, inspect the skill match, and send a join request with a message.
+3. Sign back in as the leader, open the team from the dashboard/sidebar, and accept the request. The team should show full/closed and reject additional join requests.
+4. Use another team or edit the maximum size to test rejection and rejected-request resubmission.
+5. Confirm a non-owner receives `403` when attempting to edit or accept/reject requests for that team.
 
 ## License
 

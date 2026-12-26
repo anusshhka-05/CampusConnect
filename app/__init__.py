@@ -60,7 +60,7 @@ def create_app(config_name: str | None = None) -> Flask:
 
     # Import models so SQLAlchemy registers every table before create_all()
     from app import models  # noqa: F401
-    from app.models import Notification, User
+    from app.models import Notification, Team, TeamMember, User
 
     @login_manager.user_loader
     def load_user(user_id: str) -> User | None:
@@ -82,10 +82,24 @@ def create_app(config_name: str | None = None) -> Flask:
                 )
                 or 0
             )
-            return {"unread_notifications_count": unread}
-        return {"unread_notifications_count": 0}
+            pending_team_requests = (
+                db.session.scalar(
+                    db.select(func.count(TeamMember.id))
+                    .join(Team, Team.id == TeamMember.team_id)
+                    .filter(
+                        Team.owner_id == current_user.id,
+                        TeamMember.status == "Pending",
+                    )
+                )
+                or 0
+            )
+            return {
+                "unread_notifications_count": unread,
+                "pending_team_requests": pending_team_requests,
+            }
+        return {"unread_notifications_count": 0, "pending_team_requests": 0}
 
-    # Register blueprints (more blueprints will be added in Phases 3-5)
+    # Register blueprints (more blueprints will be added in Phases 4-5)
     from app.routes.admin_internships import admin_internships_bp
     from app.routes.applications import applications_bp
     from app.routes.auth import auth_bp
@@ -93,6 +107,7 @@ def create_app(config_name: str | None = None) -> Flask:
     from app.routes.internships import internships_bp
     from app.routes.main import main_bp
     from app.routes.profile import profile_bp
+    from app.routes.teams import teams_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
@@ -101,6 +116,7 @@ def create_app(config_name: str | None = None) -> Flask:
     app.register_blueprint(internships_bp)
     app.register_blueprint(applications_bp)
     app.register_blueprint(admin_internships_bp)
+    app.register_blueprint(teams_bp)
 
     # Clean, user-friendly error pages (never expose internal tracebacks)
     @app.errorhandler(CSRFError)

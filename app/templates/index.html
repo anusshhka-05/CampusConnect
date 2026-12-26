@@ -94,7 +94,7 @@
     <div class="text-center mx-auto mb-5" style="max-width: 640px;">
       <h2 class="fw-bold mb-2">Everything you need to grow on campus</h2>
       <p class="text-body-secondary mb-0">
-        CampusConnect is being built in clear, tested phases. Phase 1 features are live today; upcoming modules are clearly labeled.
+        CampusConnect is built in clear, tested phases. Student profiles, internships, and hackathon teams are available today.
       </p>
     </div>
 
@@ -145,12 +145,15 @@
         <div class="cc-card cc-feature-card p-4 h-100">
           <div class="d-flex justify-content-between align-items-start mb-3">
             <span class="cc-icon-box"><i class="bi bi-people-fill"></i></span>
-            <span class="badge cc-badge-soft">Phase 3</span>
+            <span class="badge text-bg-success-subtle text-success border">Live</span>
           </div>
           <h3 class="h5 fw-bold">Hackathon Team Finder</h3>
-          <p class="text-body-secondary small mb-0">
+          <p class="text-body-secondary small mb-3">
             Create project squads, list required skills, manage member limits, and handle join requests with owner authorization checks.
           </p>
+          <a class="small fw-semibold text-decoration-none" href="{{ url_for('teams.index') }}">
+            Find a team <i class="bi bi-arrow-right ms-1"></i>
+          </a>
         </div>
       </div>
 
