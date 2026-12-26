@@ -5,6 +5,13 @@ Importing models here ensures SQLAlchemy knows about every table whenever
 """
 
 from app.models.event import EVENT_CATEGORIES, Event
+from app.models.content_report import (
+    CONTENT_REPORT_ACTIONS,
+    CONTENT_REPORT_REASONS,
+    CONTENT_REPORT_STATUSES,
+    CONTENT_REPORT_TARGETS,
+    ContentReport,
+)
 from app.models.internship import (
     ACTIVE_APPLICATION_STATUSES,
     APPLICATION_STATUSES,
@@ -21,9 +28,14 @@ __all__ = [
     "ACTIVE_APPLICATION_STATUSES",
     "APPLICATION_STATUSES",
     "EVENT_CATEGORIES",
+    "CONTENT_REPORT_ACTIONS",
+    "CONTENT_REPORT_REASONS",
+    "CONTENT_REPORT_STATUSES",
+    "CONTENT_REPORT_TARGETS",
     "WORK_MODES",
     "Application",
     "Event",
+    "ContentReport",
     "Internship",
     "Notification",
     "Resource",

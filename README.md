@@ -2,15 +2,15 @@
 
 CampusConnect is a beginner-friendly, modular Flask web application designed to help college students manage internships, hackathon teams, academic resources, college events, and career guidance in one place.
 
-> **Current Status:** Phases 0–5 are complete. Phases 6–7 remain planned.
+> **Current Status:** Phases 0–6 are implemented. Phase 7 remains planned.
 
-## Implemented (Phases 0–5)
+## Implemented (Phases 0–6)
 
 ### Phase 0 — Foundation & Database
 - Flask application factory (`create_app`) in `app/__init__.py`
 - Environment-based configuration classes (`DevelopmentConfig`, `TestingConfig`, `ProductionConfig`) in `app/config.py`
 - Shared Flask extensions (`db`, `login_manager`, `csrf`) in `app/extensions.py`
-- Ten relational SQLAlchemy models with foreign keys, check constraints, unique constraints, and UTC timestamps in `app/models/`
+- Eleven relational SQLAlchemy models with foreign keys, check constraints, unique constraints, and UTC timestamps in `app/models/`
 - SQLite foreign key enforcement (`PRAGMA foreign_keys=ON`)
 - Database initialization script (`scripts/init_db.py`) and idempotent demo seed script (`scripts/seed_db.py`, blocked in production)
 - GitHub Actions CI workflow (`.github/workflows/ci.yml`)
@@ -54,9 +54,16 @@ CampusConnect is a beginner-friendly, modular Flask web application designed to 
 - Local guidance works without internet or a Gemini key. Internship cards use active, non-expired listings; resource cards use approved resources for the student's semester; event cards use published upcoming events. These recommendations come from the database, not generated listings.
 - Prompts and conversation history are not stored. Phase 5 adds no database tables or migrations.
 
-## Planned (Phases 6–7)
+### Phase 6 — Security, Moderation & UI Polish
+- Configurable Flask-Limiter request limits protect login, registration, AI requests, uploads, team join requests, reports, and admin review actions. Local in-memory storage requires no paid service; a branded `429` page explains when to retry.
+- A server-authorized admin dashboard links existing management tools and the new moderation queue. Admins can filter and paginate reports, inspect details, dismiss/resolve them, and hide or restore content with an audit note.
+- Authenticated students can report public teams, approved resources, active internships, and published events. Duplicate/self reports, invalid targets/actions, and unauthorized moderation are rejected.
+- Reversible `is_moderated_hidden` flags prevent hidden items from public pages, searches, downloads, dashboards, team requests, and AI recommendations. Existing records default to visible.
+- Adds a restrictive content-security policy with per-response script nonces, security headers, strong Flask-Login session protection, and existing global CSRF validation. Admin navigation and report controls use the existing responsive purple theme and dark mode.
+- `scripts/migrate_phase6.py` safely adds the moderation flags and `content_reports` table to existing SQLite databases. Back up `instance/campusconnect.db` before applying it; it is additive, idempotent, and checks row counts, foreign keys, and SQLite integrity.
 
-- **Phase 6:** Rate limiting, admin panel, reported content moderation, security hardening, and UI polish
+## Planned (Phase 7)
+
 - **Phase 7:** Full documentation, architecture guide, and Render deployment configuration (`render.yaml`)
 
 ## Local Setup (Windows PowerShell)
@@ -89,10 +96,12 @@ CampusConnect is a beginner-friendly, modular Flask web application designed to 
    python scripts/init_db.py
    python scripts/migrate_phase2.py
    python scripts/migrate_phase4.py
+   # Back up an existing instance/campusconnect.db before this upgrade.
+   python scripts/migrate_phase6.py
    python scripts/seed_db.py
    ```
 
-   Both migrations are safe to rerun and are no-ops on a current schema. Run them when upgrading an existing database; the Phase 4 migration preserves resource records.
+   Migrations are safe to rerun. Phase 2, 4, and 6 helpers are SQLite-only and preserve existing records; the Phase 6 migration leaves all existing content visible by default.
 
 5. **Run the server:**
 
@@ -141,6 +150,16 @@ CampusConnect is a beginner-friendly, modular Flask web application designed to 
 4. Request a three-month roadmap and verify it includes Week 1 through Week 12. Optionally configure an eligible free-tier Gemini key/model in `.env` and restart the app; submit with consent and confirm **Gemini-generated** labeling and formatted Markdown. Leave consent unchecked and confirm the result stays local.
 5. Temporarily simulate provider failure (for example, disconnect the network) and confirm local guidance appears. Confirm names, email, bio, application history, and private resources are not sent in provider context, and the API key never appears in the browser.
 6. Confirm unsafe HTML/attributes and `javascript:` links in generated Markdown are removed. Test a question over 500 characters and a request exceeding the assistant's byte limit; both must be rejected. Test on mobile width and in dark mode.
+
+### Manual Phase 6 smoke test
+
+1. Back up the local database before upgrading. Run `python scripts/migrate_phase6.py`; verify it reports completion and that all prior teams, resources, internships, events, and student records remain.
+2. As two students, create or locate public teams, approved resources, active internships, and published events. Submit one report per target; try submitting a duplicate and a report against your own item.
+3. Sign in as the admin and open `/admin/`. Open **Moderation queue** (`/admin/reports`), filter by type/status, page through results, and inspect a report. Resolve or dismiss one report.
+4. For a separate report, choose **Resolve and hide content**. Sign in as a student and verify the item is absent from search/listing, detail URLs, student dashboards and AI recommendations; verify hidden resource download returns `404`. Return as admin, filter to Resolved, and restore it.
+5. Confirm students receive `403` at `/admin/`, cannot perform moderation actions, and cannot submit without a valid CSRF token. Repeatedly submit a configured limited action to verify the branded `429` page.
+6. Test at desktop and narrow mobile widths. Toggle dark mode, verify the sidebar/offcanvas menu, accessible report labels, pagination, and escaped report text.
+7. Set optional environment limits such as `RATE_LIMIT_LOGIN=5 per minute` and `RATE_LIMIT_REPORT=5 per hour` in `.env`. They use process-local memory and reset when the app restarts; do not use them as shared multi-worker production storage.
 
 ## License
 

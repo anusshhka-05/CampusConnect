@@ -44,7 +44,10 @@ def index():
     stmt = (
         db.select(Application)
         .join(Internship)
-        .filter(Application.user_id == current_user.id)
+        .filter(
+            Application.user_id == current_user.id,
+            Internship.is_moderated_hidden.is_(False),
+        )
         .order_by(Application.updated_at.desc())
     )
     if status_filter in APPLICATION_STATUSES:
@@ -62,6 +65,7 @@ def index():
         .filter(
             Application.user_id == current_user.id,
             Application.status.in_(("Saved", "Applied", "Shortlisted", "Interview Scheduled")),
+            Internship.is_moderated_hidden.is_(False),
             Internship.deadline.is_not(None),
             Internship.deadline >= today,
             Internship.deadline <= today + timedelta(days=45),
@@ -93,6 +97,8 @@ def edit(application_id: int):
         abort(404)
     if application.user_id != current_user.id:
         abort(403)
+    if application.internship.is_moderated_hidden:
+        abort(404)
 
     form = ApplicationUpdateForm(
         status=application.status,
@@ -140,8 +146,7 @@ def delete(application_id: int):
     if application.user_id != current_user.id:
         abort(403)
 
-    title = application.internship.title
     db.session.delete(application)
     db.session.commit()
-    flash(f"Removed tracking record for '{title}'.", "info")
+    flash("Application tracking record removed.", "info")
     return redirect(url_for("applications.index"))

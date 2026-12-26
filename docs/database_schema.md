@@ -20,6 +20,7 @@ erDiagram
     users ||--o{ events : "creates"
     users ||--o{ notifications : "receives"
     users ||--o{ internships : "creates"
+    users ||--o{ content_reports : "submits or reviews"
 ```
 
 ## Tables
@@ -29,21 +30,22 @@ erDiagram
 | `users` | Student and admin accounts + profile fields | Unique `email`; `role IN ('student', 'admin')`; `semester` 1–8 or NULL |
 | `skills` | Canonical catalog of technical/soft skills | Unique `name` |
 | `user_skills` | Maps users to skills with proficiency level | Unique `(user_id, skill_id)`; `proficiency IN ('Beginner', 'Intermediate', 'Advanced')` |
-| `internships` | Internship opportunity listings (`is_demo` flags fictional listings) | `work_mode IN ('Remote', 'Hybrid', 'On-site')`; FK `created_by_id -> users.id` (`SET NULL`) |
+| `internships` | Internship opportunity listings (`is_demo` flags fictional listings) | `work_mode IN ('Remote', 'Hybrid', 'On-site')`; `is_moderated_hidden` defaults false; FK `created_by_id -> users.id` (`SET NULL`) |
 | `applications` | Tracks each student's saved/applied internship status, notes, and dates | Unique `(user_id, internship_id)` prevents duplicates; `status IN ('Saved', 'Applied', 'Shortlisted', 'Interview Scheduled', 'Selected', 'Rejected')`; nullable `interview_date` |
-| `teams` | Hackathon/project team listings with event name, skills, description, capacity, and recruiting availability | `max_members` between 2 and 10 (including owner); FK `owner_id -> users.id` (`CASCADE`) |
+| `teams` | Hackathon/project team listings with event name, skills, description, capacity, and recruiting availability | `max_members` between 2 and 10 (including owner); `is_moderated_hidden` defaults false; FK `owner_id -> users.id` (`CASCADE`) |
 | `team_members` | Owner membership, join requests, and accepted memberships | Unique `(team_id, user_id)` prevents duplicate requests; `role IN ('Owner', 'Member')`; `status IN ('Pending', 'Accepted', 'Rejected')`; `joined_at` is set on acceptance |
-| `resources` | Privately stored study notes with safe UUID filenames and admin review state | `semester` 1–8; unique `stored_filename`; `file_size >= 0`; `review_status IN ('Pending', 'Approved', 'Rejected')`; FK `uploader_id -> users.id` (`SET NULL`) |
-| `events` | College event listings (`is_demo` flags sample events) | `is_published` controls public visibility; FK `created_by_id -> users.id` (`SET NULL`) |
+| `resources` | Privately stored study notes with safe UUID filenames and admin review state | `semester` 1–8; unique `stored_filename`; `file_size >= 0`; `review_status IN ('Pending', 'Approved', 'Rejected')`; `is_moderated_hidden` defaults false; FK `uploader_id -> users.id` (`SET NULL`) |
+| `events` | College event listings (`is_demo` flags sample events) | `is_published` controls publication; `is_moderated_hidden` defaults false; FK `created_by_id -> users.id` (`SET NULL`) |
 | `notifications` | In-app notifications per user | `category IN ('info', 'deadline', 'team', 'event', 'system')`; FK `user_id -> users.id` (`CASCADE`) |
+| `content_reports` | Student reports and admin moderation audit records | Unique `(reporter_id, target_type, target_id)`; supported targets are team/resource/internship/event; constrained reason/status/action values; reporter/reviewer FKs use `SET NULL` |
 
 Resource file bytes live in the configured `UPLOAD_FOLDER` (default: `instance/uploads/`), outside Flask's public `static/` directory. The database stores only the original display name and opaque generated storage name. Public listings and downloads require an `Approved` status; the legacy `is_approved` boolean is kept synchronized by the review routes. Downloads are served by an authenticated route rather than a static URL.
 
 Event category, registration URL, and event date inputs are validated by the application. Only admins can create or modify events. Public event queries and detail routes exclude drafts; admins may view drafts for management.
 
-## Planned Additions (Later Phases)
+`content_reports.target_type` and `target_id` form a validated polymorphic reference; the target record is checked in the service layer because SQLite cannot express a foreign key across multiple target tables. `status` and `created_at` and target indexes support the filtered admin queue. Hiding changes only `is_moderated_hidden`; it does not delete a report, target, upload, or student record.
 
-- Content report/moderation table (planned for Phase 6 admin moderation of reported content).
+Hidden content is omitted from student/public searches, direct pages, downloads, dashboards, and AI recommendations. Admin moderation views retain authorized access so content can be reviewed and restored.
 
 ## Phase 2 SQLite Upgrade
 
@@ -60,3 +62,7 @@ Run `python scripts/migrate_phase4.py` after `scripts/init_db.py` when upgrading
 ## Phase 5 Database Compatibility
 
 The AI Assistant reads the existing profile, skill, internship, approved-resource, and published-event records. It does not create tables, persist prompts or responses, or require a migration. Gemini receives only per-request consented, minimized profile and selected public internship context; resource/event recommendations are selected locally from eligible records.
+
+## Phase 6 SQLite Upgrade
+
+Back up the local database before upgrading, then run `python scripts/migrate_phase6.py`. The idempotent SQLite-only migration adds `is_moderated_hidden BOOLEAN NOT NULL DEFAULT 0` to teams, resources, internships, and events, plus the constrained `content_reports` table and queue indexes. Existing content remains visible; existing table row counts, foreign keys, and SQLite integrity are checked before commit. Fresh schemas created from current models already include the Phase 6 schema.

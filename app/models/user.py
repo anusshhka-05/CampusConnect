@@ -91,6 +91,18 @@ class User(UserMixin, db.Model):
         cascade="all, delete-orphan",
         lazy="select",
     )
+    submitted_reports = db.relationship(
+        "ContentReport",
+        foreign_keys="ContentReport.reporter_id",
+        back_populates="reporter",
+        lazy="select",
+    )
+    reviewed_reports = db.relationship(
+        "ContentReport",
+        foreign_keys="ContentReport.reviewed_by_id",
+        back_populates="reviewer",
+        lazy="select",
+    )
 
     def set_password(self, raw_password: str) -> None:
         """Hash and store a plain-text password using Werkzeug."""

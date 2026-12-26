@@ -119,6 +119,7 @@ def get_eligible_internships(limit: int = 50) -> list[Internship]:
         db.select(Internship)
         .filter(
             Internship.is_active.is_(True),
+            Internship.is_moderated_hidden.is_(False),
             or_(Internship.deadline.is_(None), Internship.deadline >= date.today()),
         )
         .order_by(Internship.title.asc(), Internship.id.asc())
@@ -170,6 +171,7 @@ def _build_recommendations(
     resources_query = db.select(Resource).filter(
         Resource.review_status == "Approved",
         Resource.is_approved.is_(True),
+        Resource.is_moderated_hidden.is_(False),
     )
     if user.semester is not None:
         resources_query = resources_query.filter(Resource.semester == user.semester)
@@ -186,6 +188,7 @@ def _build_recommendations(
         db.select(Event)
         .filter(
             Event.is_published.is_(True),
+            Event.is_moderated_hidden.is_(False),
             Event.event_date >= now,
         )
         .order_by(Event.event_date.asc(), Event.id.asc())

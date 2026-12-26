@@ -66,6 +66,11 @@
         <strong>How tracking works:</strong> CampusConnect does <em>not</em> submit applications automatically to external companies.
         Use the company link (if listed) to apply externally, then click <strong>Mark as Applied</strong> to record it in your tracker.
       </div>
+      {% if current_user.is_authenticated and not current_user.is_admin and current_user.id != internship.created_by_id %}
+        {% set report_target_type = 'internship' %}
+        {% set report_target_id = internship.id %}
+        {% include "partials/report_form.html" %}
+      {% endif %}
     </div>
   </div>
 

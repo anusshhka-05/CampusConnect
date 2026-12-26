@@ -29,6 +29,11 @@
         <hr />
         <a class="btn btn-sm btn-outline-primary" href="{{ url_for('events.edit', event_id=event.id) }}">Edit Event</a>
       {% endif %}
+      {% if current_user.is_authenticated and not current_user.is_admin and current_user.id != event.created_by_id %}
+        {% set report_target_type = 'event' %}
+        {% set report_target_id = event.id %}
+        {% include "partials/report_form.html" %}
+      {% endif %}
     </article>
   </div>
 </div>

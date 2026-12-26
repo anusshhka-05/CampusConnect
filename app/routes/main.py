@@ -23,16 +23,23 @@ def index():
         )
         or 0,
         "internships": db.session.scalar(
-            db.select(func.count(Internship.id)).filter_by(is_active=True)
+            db.select(func.count(Internship.id)).filter(
+                Internship.is_active.is_(True),
+                Internship.is_moderated_hidden.is_(False),
+            )
         )
         or 0,
         "teams": db.session.scalar(
-            db.select(func.count(Team.id)).filter_by(is_open=True)
+            db.select(func.count(Team.id)).filter(
+                Team.is_open.is_(True),
+                Team.is_moderated_hidden.is_(False),
+            )
         )
         or 0,
         "events": db.session.scalar(
             db.select(func.count(Event.id)).filter(
                 Event.is_published.is_(True),
+                Event.is_moderated_hidden.is_(False),
                 Event.event_date >= now,
             )
         )
@@ -57,7 +64,9 @@ def health():
             {
                 "status": "ok" if db_status == "connected" else "error",
                 "app": "CampusConnect",
+                # Preserve the established API field for existing health checks.
                 "phase": 4,
+                "security_moderation_phase": 6,
                 "database": db_status,
             }
         ),

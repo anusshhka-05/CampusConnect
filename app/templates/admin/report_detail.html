@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Review Report — CampusConnect{% endblock %}
+
+{% block workspace_content %}
+  <div class="mb-3">
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin.reports') }}"><i class="bi bi-arrow-left me-1"></i>Back to moderation queue</a>
+  </div>
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <section class="cc-card p-4">
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          <span class="badge cc-badge-soft">{{ report.target_type|title }}</span>
+          <span class="badge text-bg-secondary-subtle text-secondary">{{ report.status }}</span>
+          {% if report.moderation_action %}
+            <span class="badge {% if report.moderation_action == 'Hidden' %}text-bg-danger-subtle text-danger{% else %}text-bg-success-subtle text-success{% endif %}">{{ report.moderation_action }}</span>
+          {% endif %}
+          {% if target and target.is_moderated_hidden %}<span class="badge text-bg-danger-subtle text-danger">Hidden</span>{% endif %}
+        </div>
+        <h1 class="h4 fw-bold">{{ target_title }}</h1>
+        {% if target %}
+          <p class="small text-body-secondary">Record #{{ report.target_id }} · Target remains unchanged unless you choose to hide or restore it.</p>
+          {% if report.target_type == 'team' %}
+            <p class="text-body-secondary" style="white-space: pre-line;">{{ target.description }}</p>
+          {% elif report.target_type == 'internship' or report.target_type == 'event' %}
+            <p class="text-body-secondary" style="white-space: pre-line;">{{ target.description }}</p>
+          {% elif report.target_type == 'resource' %}
+            <p class="text-body-secondary">{{ target.subject }} · Semester {{ target.semester }} · {{ target.review_status }}</p>
+            {% if target.description %}<p class="text-body-secondary" style="white-space: pre-line;">{{ target.description }}</p>{% endif %}
+          {% endif %}
+        {% else %}
+          <p class="text-body-secondary">The reported record is no longer available. You can dismiss this report.</p>
+        {% endif %}
+      </section>
+    </div>
+    <div class="col-lg-5">
+      <section class="cc-card p-4">
+        <h2 class="h5 fw-bold">Report details</h2>
+        <dl class="row small">
+          <dt class="col-4">Reason</dt><dd class="col-8">{{ report.reason }}</dd>
+          <dt class="col-4">Submitted by</dt><dd class="col-8">{{ report.reporter.full_name if report.reporter else 'Account unavailable' }}</dd>
+          <dt class="col-4">Submitted</dt><dd class="col-8">{{ report.created_at.strftime('%d %b %Y, %H:%M UTC') }}</dd>
+          {% if report.details %}<dt class="col-4">Details</dt><dd class="col-8" style="white-space: pre-line;">{{ report.details }}</dd>{% endif %}
+          {% if report.reviewer_note %}<dt class="col-4">Previous note</dt><dd class="col-8" style="white-space: pre-line;">{{ report.reviewer_note }}</dd>{% endif %}
+        </dl>
+        {% if form.action.choices|length > 1 %}
+          <form method="post" action="{{ url_for('admin.review_report', report_id=report.id) }}">
+            {{ form.hidden_tag() }}
+            <div class="mb-3">
+              {{ form.action.label(class="form-label") }}
+              {{ form.action(class="form-select") }}
+              {% for error in form.action.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="mb-3">
+              {{ form.reviewer_note.label(class="form-label") }}
+              {{ form.reviewer_note(class="form-control") }}
+              {% for error in form.reviewer_note.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+            <button class="btn btn-cc-primary" type="submit">{{ form.submit.label.text }}</button>
+          </form>
+        {% else %}
+          <div class="alert alert-secondary mb-0">This report has no available moderation action.</div>
+        {% endif %}
+      </section>
+    </div>
+  </div>
+{% endblock %}

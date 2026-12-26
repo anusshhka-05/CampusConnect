@@ -179,7 +179,7 @@
         <div class="cc-chart-wrap">
           <canvas id="applicationProgressChart" aria-label="Application status breakdown chart"></canvas>
         </div>
-        <script id="applicationChartData" type="application/json">
+        <script id="applicationChartData" type="application/json" nonce="{{ g.content_security_policy_nonce }}">
           {{ {"labels": chart_labels, "values": chart_values}|tojson }}
         </script>
       {% else %}

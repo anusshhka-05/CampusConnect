@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard — CampusConnect{% endblock %}
+
+{% block workspace_content %}
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <h1 class="h3 fw-bold mb-1">Administration</h1>
+      <p class="text-body-secondary mb-0">Review platform activity and reported content.</p>
+    </div>
+    <a class="btn btn-cc-primary" href="{{ url_for('admin.reports') }}">
+      <i class="bi bi-flag me-1"></i>Moderation queue
+      {% if pending_reports %}<span class="badge text-bg-light ms-1">{{ pending_reports }}</span>{% endif %}
+    </a>
+  </div>
+  <div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-4">
+      <section class="cc-card p-4 h-100">
+        <div class="small text-body-secondary">Pending reports</div>
+        <div class="display-6 fw-bold">{{ pending_reports }}</div>
+      </section>
+    </div>
+    <div class="col-sm-6 col-xl-4">
+      <section class="cc-card p-4 h-100">
+        <div class="small text-body-secondary">Study resources awaiting review</div>
+        <div class="display-6 fw-bold">{{ pending_resources }}</div>
+        <a class="small" href="{{ url_for('resources.pending') }}">Review uploads</a>
+      </section>
+    </div>
+    <div class="col-sm-6 col-xl-4">
+      <section class="cc-card p-4 h-100">
+        <div class="small text-body-secondary">Currently hidden content</div>
+        <div class="display-6 fw-bold">{{ hidden_content }}</div>
+      </section>
+    </div>
+  </div>
+  <section class="cc-card p-4">
+    <h2 class="h5 fw-bold">Admin tools</h2>
+    <div class="d-flex flex-wrap gap-2">
+      <a class="btn btn-outline-primary" href="{{ url_for('admin_internships.index') }}">Manage internships</a>
+      <a class="btn btn-outline-primary" href="{{ url_for('events.manage') }}">Manage events</a>
+      <a class="btn btn-outline-primary" href="{{ url_for('resources.pending') }}">Review resources</a>
+      <a class="btn btn-outline-primary" href="{{ url_for('admin.reports') }}">Moderate reports</a>
+    </div>
+  </section>
+{% endblock %}

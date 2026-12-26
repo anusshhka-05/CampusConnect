@@ -10,7 +10,7 @@ Last updated: 2026-12-27
 - [x] **Phase 3:** Hackathon team finder
 - [x] **Phase 4:** Study resources and events
 - [x] **Phase 5:** AI career assistant
-- [ ] **Phase 6:** Security, testing and UI polish
+- [x] **Phase 6:** Security, moderation and UI polish
 - [ ] **Phase 7:** Documentation and deployment preparation
 
 ## Phase 0 — Completed Tasks
@@ -82,25 +82,38 @@ Last updated: 2026-12-27
 - No Phase 5 database schema change or migration was needed. `google-genai` was already declared; `httpx` is declared directly for transport-failure handling.
 - Added mocked Gemini success/failure, consent, privacy isolation, prompt-injection policy, request bounds, eligibility filtering, CSRF, and local-fallback tests.
 
+## Phase 6 — Completed Tasks
+
+- Added configurable Flask-Limiter memory-store rules for login, registration, assistant requests, uploads, team join requests, report submissions, and moderator actions; branded `429` responses explain rate limiting.
+- Added a role-protected unified admin dashboard, report filters, pagination, report detail, dismiss/resolve actions, and reversible hide/restore with moderator and timestamp audit fields.
+- Added authenticated reports for teams, approved resources, active internships, and published events. Server-side validation rejects invalid targets/reasons, self-reports, duplicates, forged actions, and unauthorized users.
+- Added additive `is_moderated_hidden` fields, defaulting existing content to visible, plus public-route/search/download/dashboard/team-request and database-recommendation filtering for hidden records.
+- Hardened response headers with a nonce-based script policy, strong Flask-Login session protection, secure cookie settings in production, and existing global CSRF enforcement.
+- Integrated admin navigation and report forms into the existing responsive purple theme and dark mode; all user text remains Jinja-escaped.
+- Added the idempotent `scripts/migrate_phase6.py` migration with transactional schema changes, row-count checks, foreign-key checks, and SQLite integrity verification. A verified local backup was created before the existing database was migrated.
+- Added Phase 6 automated tests for authorization, all four report targets, duplicates, invalid/self/hidden reports, moderation/restore, hidden-content access, AI filtering, rate limits, CSRF, security headers, pagination, XSS escaping, migration integrity, and schema shape.
+
 ## Pending Tasks
 
-- Phases 6–7: content moderation/rate limiting, full architecture docs, and `render.yaml`.
+- Phase 7: full architecture documentation and deployment preparation (`render.yaml`).
 
 ## Test Results
 
-- `pytest` (all Phase 0–5 suites): **70 passed** (Python 3.14.3, pytest 8.4.2; one third-party SDK deprecation warning).
+- `pytest` (all Phase 0–6 suites): **83 passed** (Python 3.14.3, pytest 8.4.2; one third-party SDK deprecation warning).
   - Phase 0 foundation: **13/13 passed**; Phase 1 auth/profile/dashboard: **13/13 passed**.
   - Phase 2 internship portal/tracker: **6/6 passed**; Phase 3 team finder: **11/11 passed**.
 - Phase 4 resources/events: **12/12 passed**, including file validation, private storage, review permissions, secure downloads, event URL/publication behavior, migration preservation, dashboard integration, and CSRF.
 - Phase 5 AI assistant: **15/15 passed**, including Markdown sanitization, malicious HTML/URL handling, 12-week roadmap instructions, token truncation fallback, consent reset, mocked Gemini success/failure, local fallback, privacy, eligibility filters, request limits, and CSRF.
+- Phase 6 security and moderation: **13/13 passed**, including configurable rate limits, report lifecycle, hide/restore, hidden-content access checks, CSRF, XSS escaping, pagination, and safe SQLite migration.
+- Isolated browser verification passed for student reporting, admin queue review/hide, student `404` access denial, and admin restoration. Desktop/mobile navigation, dark mode, report form visibility, and mobile overflow were checked with fictional records.
 - Existing SQLite team schema inspected before Phase 3: all required columns present; 1 team, 2 memberships, and no foreign-key errors. No data migration was needed.
 - Reinitialization test preserves existing team and membership rows; local database smoke test returned `200` for `/teams/`, a team detail, and `/health` with the database connected.
 - Phase 4 migration applied to the local SQLite database: 0 resource rows and all 3 event rows preserved; foreign-key check clean. Application startup and `/health`, `/resources/`, and `/events/` returned `200`.
+- Phase 6 migration applied and rerun idempotently after a verified backup. Existing counts remained unchanged (4 users, 2 teams, 4 team memberships, 1 resource, 4 internships, 4 events); hidden flags defaulted false, reports started at 0, and integrity/foreign-key checks passed. Existing record values were compared against the backup.
 
 ## Known Limitations
 
 - Bootstrap 5, Bootstrap Icons, and Chart.js load from jsDelivr CDN; offline browsers will still see readable layout via local `style.css` without CDN icons/charts.
 - Gemini free-tier availability/quotas and eligible model IDs can change. The provider's current free tier may use prompts/responses to improve its products; the UI discloses this and requires consent per request. Career roadmaps use a 2,048-token response budget; outputs marked truncated fall back locally.
-- Phase 5 bounds each request but does not add persistent per-user rate limiting; that remains in Phase 6.
-- Rate limiting and reported-content moderation are planned for later phases; Phase 2 includes internship listing administration only.
+- Flask-Limiter uses process-local memory storage: counters reset on restart and are not shared across multiple workers. A shared production deployment should configure a free shared store before scaling out.
 - `gunicorn` and a PostgreSQL driver will be added in Phase 7 alongside `render.yaml`.

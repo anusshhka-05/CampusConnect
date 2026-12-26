@@ -30,6 +30,12 @@ class Event(db.Model):
 
     is_demo = db.Column(db.Boolean, nullable=False, default=True)
     is_published = db.Column(db.Boolean, nullable=False, default=True)
+    is_moderated_hidden = db.Column(
+        db.Boolean,
+        nullable=False,
+        default=False,
+        server_default=db.false(),
+    )
 
     created_by_id = db.Column(
         db.Integer,

@@ -73,7 +73,10 @@ def index():
 
     # Fetch dropdown options from all active listings
     active_all = db.session.scalars(
-        db.select(Internship).filter(Internship.is_active.is_(True))
+        db.select(Internship).filter(
+            Internship.is_active.is_(True),
+            Internship.is_moderated_hidden.is_(False),
+        )
     ).all()
     location_options = sorted({i.location for i in active_all if i.location})
     skill_options_map: dict[str, str] = {}
@@ -83,7 +86,10 @@ def index():
     skill_options = sorted(skill_options_map.values(), key=str.lower)
 
     # Build SQLAlchemy query (parameterized — safe against SQL injection)
-    stmt = db.select(Internship).filter(Internship.is_active.is_(True))
+    stmt = db.select(Internship).filter(
+        Internship.is_active.is_(True),
+        Internship.is_moderated_hidden.is_(False),
+    )
 
     if search_q:
         like_term = f"%{search_q}%"
@@ -214,6 +220,10 @@ def detail(internship_id: int):
     internship = db.session.get(Internship, internship_id)
     if internship is None:
         abort(404)
+    if internship.is_moderated_hidden and not (
+        current_user.is_authenticated and current_user.is_admin
+    ):
+        abort(404)
 
     application = None
     match_result = None
@@ -246,7 +256,11 @@ def detail(internship_id: int):
 def save(internship_id: int):
     """Save an active internship to the student's tracker."""
     internship = db.session.get(Internship, internship_id)
-    if internship is None or not internship.is_active:
+    if (
+        internship is None
+        or not internship.is_active
+        or internship.is_moderated_hidden
+    ):
         abort(404)
 
     existing = db.session.scalar(
@@ -310,7 +324,11 @@ def unsave(internship_id: int):
 def mark_applied(internship_id: int):
     """Manually mark an open, active internship as Applied in the tracker."""
     internship = db.session.get(Internship, internship_id)
-    if internship is None or not internship.is_active:
+    if (
+        internship is None
+        or not internship.is_active
+        or internship.is_moderated_hidden
+    ):
         abort(404)
 
     if internship.is_expired:

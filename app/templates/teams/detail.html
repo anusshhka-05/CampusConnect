@@ -97,6 +97,11 @@
         {% else %}
           <p class="small text-body-secondary mb-0">This team is not currently accepting requests.</p>
         {% endif %}
+        {% if current_user.is_authenticated and not current_user.is_admin and current_user.id != team.owner_id %}
+          {% set report_target_type = 'team' %}
+          {% set report_target_id = team.id %}
+          {% include "partials/report_form.html" %}
+        {% endif %}
       {% elif not current_user.is_authenticated %}
         <h2 class="h6 fw-bold mb-2">Interested?</h2>
         <p class="small text-body-secondary">Sign in to see your skill match and request to join.</p>

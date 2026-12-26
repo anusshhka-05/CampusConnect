@@ -56,6 +56,12 @@ class Resource(db.Model):
         index=True,
     )
     is_approved = db.Column(db.Boolean, nullable=False, default=False)
+    is_moderated_hidden = db.Column(
+        db.Boolean,
+        nullable=False,
+        default=False,
+        server_default=db.false(),
+    )
     download_count = db.Column(db.Integer, nullable=False, default=0)
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=_utc_now)
 

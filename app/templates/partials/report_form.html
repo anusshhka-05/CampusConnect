@@ -1,0 +1,33 @@
+{% if current_user.is_authenticated and not current_user.is_admin %}
+  <form
+    method="post"
+    action="{{ url_for('content_reports.submit', target_type=report_target_type, target_id=report_target_id) }}"
+    class="border-top mt-3 pt-3"
+  >
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <label class="form-label small fw-semibold" for="report-reason-{{ report_target_type }}-{{ report_target_id }}">Report this content</label>
+    <select
+      class="form-select form-select-sm mb-2"
+      id="report-reason-{{ report_target_type }}-{{ report_target_id }}"
+      name="reason"
+      required
+    >
+      <option value="">Choose a reason</option>
+      <option value="Spam">Spam</option>
+      <option value="Inappropriate content">Inappropriate content</option>
+      <option value="Misleading information">Misleading information</option>
+      <option value="Copyright concern">Copyright concern</option>
+      <option value="Other">Other</option>
+    </select>
+    <label class="visually-hidden" for="report-details-{{ report_target_type }}-{{ report_target_id }}">Optional details</label>
+    <textarea
+      class="form-control form-control-sm mb-2"
+      id="report-details-{{ report_target_type }}-{{ report_target_id }}"
+      name="details"
+      maxlength="1000"
+      rows="2"
+      placeholder="Optional details (up to 1000 characters)"
+    ></textarea>
+    <button class="btn btn-sm btn-outline-secondary" type="submit">Submit report</button>
+  </form>
+{% endif %}

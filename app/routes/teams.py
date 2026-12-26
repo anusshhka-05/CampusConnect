@@ -4,12 +4,21 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask import (
+    Blueprint,
+    abort,
+    current_app,
+    flash,
+    redirect,
+    render_template,
+    request,
+    url_for,
+)
 from flask_login import current_user, login_required
 from sqlalchemy import func, or_, update
 from sqlalchemy.exc import IntegrityError
 
-from app.extensions import db
+from app.extensions import db, limiter
 from app.forms.team import JoinTeamForm, TeamForm
 from app.models import Notification, Skill, Team, TeamMember, UserSkill
 from app.services.matching import normalize_skill
@@ -75,6 +84,8 @@ def _owned_team_or_403(team_id: int) -> Team:
         abort(404)
     if team.owner_id != current_user.id:
         abort(403)
+    if team.is_moderated_hidden:
+        abort(404)
     return team
 
 
@@ -89,6 +100,8 @@ def index():
     sort_by = (request.args.get("sort") or "latest").strip().lower()
 
     stmt = db.select(Team)
+    if not (current_user.is_authenticated and current_user.is_admin):
+        stmt = stmt.filter(Team.is_moderated_hidden.is_(False))
     if search_q:
         like_term = f"%{search_q}%"
         stmt = stmt.filter(
@@ -208,6 +221,10 @@ def detail(team_id: int):
     team = db.session.get(Team, team_id)
     if team is None:
         abort(404)
+    if team.is_moderated_hidden and not (
+        current_user.is_authenticated and current_user.is_admin
+    ):
+        abort(404)
 
     accepted_count = _accepted_member_count(team)
     available = team.is_open and accepted_count < team.max_members
@@ -280,11 +297,15 @@ def edit(team_id: int):
 
 @teams_bp.route("/<int:team_id>/request", methods=["POST"])
 @login_required
+@limiter.limit(
+    lambda: current_app.config["RATE_LIMIT_TEAM_JOIN"],
+    methods=["POST"],
+)
 def request_to_join(team_id: int):
     """Create one pending join request, or reopen a previously rejected request."""
     _require_student()
     team = db.session.get(Team, team_id)
-    if team is None:
+    if team is None or team.is_moderated_hidden:
         abort(404)
     if team.owner_id == current_user.id:
         abort(403)

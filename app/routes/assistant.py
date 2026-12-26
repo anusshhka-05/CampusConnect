@@ -11,6 +11,7 @@ from flask import (
 )
 from flask_login import current_user, login_required
 
+from app.extensions import limiter
 from app.forms import make_choices
 from app.forms.assistant import AssistantForm, INTERNSHIP_TASKS
 from app.services.assistant import (
@@ -47,6 +48,10 @@ def handle_assistant_request_too_large(_error):
 
 @assistant_bp.route("/", methods=["GET", "POST"])
 @login_required
+@limiter.limit(
+    lambda: current_app.config["RATE_LIMIT_ASSISTANT"],
+    methods=["POST"],
+)
 def index():
     """Render local guidance or make one explicitly consented Gemini request."""
     if current_user.is_admin:

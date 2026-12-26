@@ -36,6 +36,12 @@ class Team(db.Model):
         index=True,
     )
     is_open = db.Column(db.Boolean, nullable=False, default=True)
+    is_moderated_hidden = db.Column(
+        db.Boolean,
+        nullable=False,
+        default=False,
+        server_default=db.false(),
+    )
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=_utc_now)
     updated_at = db.Column(
         db.DateTime(timezone=True),

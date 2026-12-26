@@ -48,7 +48,10 @@ def index():
     now = _utc_now()
     stmt = db.select(Event)
     if not (current_user.is_authenticated and current_user.is_admin):
-        stmt = stmt.filter(Event.is_published.is_(True))
+        stmt = stmt.filter(
+            Event.is_published.is_(True),
+            Event.is_moderated_hidden.is_(False),
+        )
     if search_q:
         like_term = f"%{search_q}%"
         stmt = stmt.filter(
@@ -95,6 +98,10 @@ def detail(event_id: int):
     if event is None:
         abort(404)
     if not event.is_published and not (
+        current_user.is_authenticated and current_user.is_admin
+    ):
+        abort(404)
+    if event.is_moderated_hidden and not (
         current_user.is_authenticated and current_user.is_admin
     ):
         abort(404)

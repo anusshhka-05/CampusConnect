@@ -80,6 +80,20 @@
     </div>
     <nav class="d-flex flex-column gap-1 mb-4" aria-label="Admin menu">
       <a
+        class="cc-nav-link {% if request.endpoint and request.endpoint.startswith('admin.') %}active{% endif %}"
+        href="{{ url_for('admin.dashboard') }}"
+      >
+        <i class="bi bi-speedometer2"></i>
+        <span>Admin Dashboard</span>
+      </a>
+      <a
+        class="cc-nav-link {% if request.endpoint == 'admin.reports' or request.endpoint == 'admin.report_detail' %}active{% endif %}"
+        href="{{ url_for('admin.reports') }}"
+      >
+        <i class="bi bi-flag"></i>
+        <span>Moderation Queue</span>
+      </a>
+      <a
         class="cc-nav-link {% if request.endpoint and request.endpoint.startswith('admin_internships.') %}active{% endif %}"
         href="{{ url_for('admin_internships.index') }}"
       >
@@ -111,7 +125,7 @@
       <div class="min-w-0">
         <div class="fw-semibold small text-truncate">{{ current_user.full_name }}</div>
         <div class="text-body-secondary text-truncate" style="font-size: 0.76rem;">
-          {{ current_user.branch or 'Student' }}
+          {% if current_user.is_admin %}Administrator{% else %}{{ current_user.branch or 'Student' }}{% endif %}
           {% if current_user.semester %}· Sem {{ current_user.semester }}{% endif %}
         </div>
       </div>

@@ -3,16 +3,18 @@
 from __future__ import annotations
 
 import os
+import secrets
 from pathlib import Path
 
 from dotenv import load_dotenv
-from flask import Flask, render_template
+from flask import Flask, g, render_template
 from flask_login import current_user
 from flask_wtf.csrf import CSRFError
 from sqlalchemy import Engine, event, func
+from werkzeug.exceptions import HTTPException
 
 from app.config import CONFIG_BY_NAME
-from app.extensions import csrf, db, login_manager
+from app.extensions import csrf, db, limiter, login_manager
 
 # Load variables from .env during local development (if present)
 load_dotenv()
@@ -49,6 +51,10 @@ def create_app(config_name: str | None = None) -> Flask:
     app.config.from_object(config_class)
     config_class.init_app(app)
 
+    @app.before_request
+    def set_content_security_policy_nonce() -> None:
+        g.content_security_policy_nonce = secrets.token_urlsafe(18)
+
     # Ensure instance and upload folders exist
     Path(app.instance_path).mkdir(parents=True, exist_ok=True)
     Path(app.config["UPLOAD_FOLDER"]).mkdir(parents=True, exist_ok=True)
@@ -57,6 +63,7 @@ def create_app(config_name: str | None = None) -> Flask:
     db.init_app(app)
     login_manager.init_app(app)
     csrf.init_app(app)
+    limiter.init_app(app)
 
     # Import models so SQLAlchemy registers every table before create_all()
     from app import models  # noqa: F401
@@ -89,6 +96,7 @@ def create_app(config_name: str | None = None) -> Flask:
                     .filter(
                         Team.owner_id == current_user.id,
                         TeamMember.status == "Pending",
+                        Team.is_moderated_hidden.is_(False),
                     )
                 )
                 or 0
@@ -104,6 +112,8 @@ def create_app(config_name: str | None = None) -> Flask:
     from app.routes.assistant import assistant_bp
     from app.routes.applications import applications_bp
     from app.routes.auth import auth_bp
+    from app.routes.admin import admin_bp
+    from app.routes.content_reports import content_reports_bp
     from app.routes.dashboard import dashboard_bp
     from app.routes.events import events_bp
     from app.routes.internships import internships_bp
@@ -114,6 +124,8 @@ def create_app(config_name: str | None = None) -> Flask:
 
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
+    app.register_blueprint(admin_bp)
+    app.register_blueprint(content_reports_bp)
     app.register_blueprint(profile_bp)
     app.register_blueprint(dashboard_bp)
     app.register_blueprint(internships_bp)
@@ -176,6 +188,18 @@ def create_app(config_name: str | None = None) -> Flask:
             413,
         )
 
+    @app.errorhandler(429)
+    def handle_rate_limit(_error: HTTPException):
+        return (
+            render_template(
+                "errors/error.html",
+                code=429,
+                title="Too Many Requests",
+                message="Please wait a little before trying this action again.",
+            ),
+            429,
+        )
+
     @app.errorhandler(500)
     def handle_server_error(_error):
         db.session.rollback()
@@ -188,5 +212,29 @@ def create_app(config_name: str | None = None) -> Flask:
             ),
             500,
         )
+
+    @app.after_request
+    def add_security_headers(response):
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault(
+            "Referrer-Policy", "strict-origin-when-cross-origin"
+        )
+        response.headers.setdefault(
+            "Permissions-Policy",
+            "camera=(), microphone=(), geolocation=()",
+        )
+        response.headers.setdefault(
+            "Content-Security-Policy",
+            "default-src 'self'; base-uri 'self'; object-src 'none'; "
+            "frame-ancestors 'none'; form-action 'self'; "
+            "img-src 'self' data:; "
+            "font-src 'self' https://cdn.jsdelivr.net; "
+            "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+            f"script-src 'self' 'nonce-{g.content_security_policy_nonce}' "
+            "https://cdn.jsdelivr.net; "
+            "connect-src 'self'",
+        )
+        return response
 
     return app

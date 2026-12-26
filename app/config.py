@@ -84,6 +84,18 @@ class BaseConfig:
     GEMINI_MAX_OUTPUT_TOKENS = 2_048
     AI_MAX_REQUEST_BYTES = 16 * 1024
 
+    # Flask-Limiter uses its free, process-local memory store.
+    RATELIMIT_STORAGE_URI = "memory://"
+    RATELIMIT_HEADERS_ENABLED = True
+    RATELIMIT_ENABLED = True
+    RATE_LIMIT_LOGIN = os.getenv("RATE_LIMIT_LOGIN", "5 per minute")
+    RATE_LIMIT_REGISTER = os.getenv("RATE_LIMIT_REGISTER", "5 per hour")
+    RATE_LIMIT_ASSISTANT = os.getenv("RATE_LIMIT_ASSISTANT", "10 per hour")
+    RATE_LIMIT_UPLOAD = os.getenv("RATE_LIMIT_UPLOAD", "5 per hour")
+    RATE_LIMIT_TEAM_JOIN = os.getenv("RATE_LIMIT_TEAM_JOIN", "10 per hour")
+    RATE_LIMIT_REPORT = os.getenv("RATE_LIMIT_REPORT", "5 per hour")
+    RATE_LIMIT_MODERATION = os.getenv("RATE_LIMIT_MODERATION", "30 per hour")
+
     @staticmethod
     def init_app(app) -> None:
         """Hook for environment-specific startup validation."""
@@ -106,6 +118,7 @@ class TestingConfig(BaseConfig):
     SECRET_KEY = "test-secret-key-not-for-production"
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
     WTF_CSRF_ENABLED = False
+    RATELIMIT_ENABLED = False
     SESSION_COOKIE_SECURE = False
     REMEMBER_COOKIE_SECURE = False
     UPLOAD_FOLDER = str(BASE_DIR / "tests" / "_tmp_uploads")

@@ -64,6 +64,7 @@ def index():
         .filter(
             Application.user_id == current_user.id,
             Application.status == "Saved",
+            Internship.is_moderated_hidden.is_(False),
         )
         .order_by(Application.created_at.desc())
         .limit(5)
@@ -74,6 +75,7 @@ def index():
         db.select(Internship)
         .filter(
             Internship.is_active.is_(True),
+            Internship.is_moderated_hidden.is_(False),
             Internship.deadline.is_not(None),
             Internship.deadline >= today,
             Internship.deadline <= today + timedelta(days=45),
@@ -89,7 +91,10 @@ def index():
         .filter(UserSkill.user_id == current_user.id)
     ).all()
     open_internships = db.session.scalars(
-        db.select(Internship).filter(Internship.is_active.is_(True))
+        db.select(Internship).filter(
+            Internship.is_active.is_(True),
+            Internship.is_moderated_hidden.is_(False),
+        )
     ).all()
     recommended = get_recommended_internships(
         student_skill_names=student_skill_names,
@@ -102,7 +107,10 @@ def index():
     my_memberships = db.session.scalars(
         db.select(TeamMember)
         .join(Team)
-        .filter(TeamMember.user_id == current_user.id)
+        .filter(
+            TeamMember.user_id == current_user.id,
+            Team.is_moderated_hidden.is_(False),
+        )
         .order_by(TeamMember.created_at.desc())
         .limit(5)
     ).all()
@@ -112,6 +120,7 @@ def index():
         db.select(Event)
         .filter(
             Event.is_published.is_(True),
+            Event.is_moderated_hidden.is_(False),
             Event.event_date >= now,
         )
         .order_by(Event.event_date.asc())

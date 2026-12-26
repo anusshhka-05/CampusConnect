@@ -22,7 +22,7 @@ from flask_login import current_user, login_required
 from sqlalchemy import or_, update
 from werkzeug.utils import secure_filename
 
-from app.extensions import db
+from app.extensions import db, limiter
 from app.forms.resource import ResourceUploadForm
 from app.models import Notification, Resource
 from app.services.resource_files import (
@@ -69,6 +69,7 @@ def index():
     stmt = db.select(Resource).filter(
         Resource.review_status == "Approved",
         Resource.is_approved.is_(True),
+        Resource.is_moderated_hidden.is_(False),
     )
     if search_q:
         like_term = f"%{search_q}%"
@@ -89,6 +90,7 @@ def index():
         .filter(
             Resource.review_status == "Approved",
             Resource.is_approved.is_(True),
+            Resource.is_moderated_hidden.is_(False),
         )
         .distinct()
         .order_by(Resource.subject.asc())
@@ -121,6 +123,10 @@ def mine():
 
 @resources_bp.route("/upload", methods=["GET", "POST"])
 @login_required
+@limiter.limit(
+    lambda: current_app.config["RATE_LIMIT_UPLOAD"],
+    methods=["POST"],
+)
 def upload():
     """Validate and privately store one student upload pending admin review."""
     _require_student()
@@ -190,6 +196,7 @@ def download(resource_id: int):
         resource is None
         or resource.review_status != "Approved"
         or not resource.is_approved
+        or resource.is_moderated_hidden
         or not _STORED_NAME_RE.fullmatch(resource.stored_filename)
     ):
         abort(404)
@@ -205,6 +212,7 @@ def download(resource_id: int):
             Resource.id == resource.id,
             Resource.review_status == "Approved",
             Resource.is_approved.is_(True),
+            Resource.is_moderated_hidden.is_(False),
         )
         .values(download_count=Resource.download_count + 1)
     )

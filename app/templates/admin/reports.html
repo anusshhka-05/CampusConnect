@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Moderation Queue — CampusConnect{% endblock %}
+
+{% block workspace_content %}
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <h1 class="h3 fw-bold mb-1">Moderation queue</h1>
+      <p class="text-body-secondary mb-0">Review student reports and take reversible moderation actions.</p>
+    </div>
+    <a class="btn btn-outline-secondary" href="{{ url_for('admin.dashboard') }}">Admin dashboard</a>
+  </div>
+  <form method="get" class="cc-card p-3 mb-4" aria-label="Filter reports">
+    <div class="row g-3 align-items-end">
+      <div class="col-sm-5">
+        <label class="form-label" for="report-status">Status</label>
+        <select class="form-select" id="report-status" name="status">
+          <option value="">All statuses</option>
+          {% for status in statuses %}
+            <option value="{{ status }}" {% if status_filter == status %}selected{% endif %}>{{ status }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-sm-5">
+        <label class="form-label" for="report-target">Content type</label>
+        <select class="form-select" id="report-target" name="target_type">
+          <option value="">All types</option>
+          {% for target_type in target_types %}
+            <option value="{{ target_type }}" {% if target_filter == target_type %}selected{% endif %}>{{ target_type|title }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-sm-2 d-grid"><button class="btn btn-cc-primary" type="submit">Filter</button></div>
+    </div>
+  </form>
+  {% if pagination.items %}
+    <div class="table-responsive cc-card">
+      <table class="table align-middle mb-0">
+        <thead><tr><th scope="col">Reported content</th><th scope="col">Reason</th><th scope="col">Reporter</th><th scope="col">Status</th><th scope="col">Submitted</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
+        <tbody>
+          {% for report in pagination.items %}
+            <tr>
+              <td><span class="badge cc-badge-soft">{{ report.target_type|title }}</span><div class="fw-semibold">{{ target_titles[report.id] }}</div></td>
+              <td>{{ report.reason }}</td>
+              <td>{{ report.reporter.full_name if report.reporter else 'Account unavailable' }}</td>
+              <td><span class="badge {% if report.status == 'Pending' %}text-bg-warning-subtle text-warning-emphasis{% else %}text-bg-secondary-subtle text-secondary{% endif %}">{{ report.status }}</span></td>
+              <td>{{ report.created_at.strftime('%d %b %Y') }}</td>
+              <td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin.report_detail', report_id=report.id) }}">Review</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if pagination.pages > 1 %}
+      <nav class="mt-3" aria-label="Moderation queue pages">
+        <ul class="pagination pagination-sm">
+          {% if pagination.has_prev %}<li class="page-item"><a class="page-link" href="{{ url_for('admin.reports', page=pagination.prev_num, status=status_filter, target_type=target_filter) }}">Previous</a></li>{% endif %}
+          <li class="page-item disabled"><span class="page-link">Page {{ pagination.page }} of {{ pagination.pages }}</span></li>
+          {% if pagination.has_next %}<li class="page-item"><a class="page-link" href="{{ url_for('admin.reports', page=pagination.next_num, status=status_filter, target_type=target_filter) }}">Next</a></li>{% endif %}
+        </ul>
+      </nav>
+    {% endif %}
+  {% else %}
+    <div class="cc-card cc-empty-state p-5">
+      <i class="bi bi-shield-check d-block mb-2"></i>
+      <h2 class="h5 fw-bold">No reports found</h2>
+      <p class="small mb-0">There are no reports matching these filters.</p>
+    </div>
+  {% endif %}
+{% endblock %}

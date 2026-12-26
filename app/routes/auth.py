@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask import Blueprint, current_app, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 
-from app.extensions import db
+from app.extensions import db, limiter
 from app.forms.auth import LoginForm, RegisterForm
 from app.models import Notification, User
 from app.utils.validators import is_safe_next_url, normalize_email
@@ -16,6 +16,7 @@ auth_bp = Blueprint("auth", __name__, url_prefix="/auth")
 
 
 @auth_bp.route("/register", methods=["GET", "POST"])
+@limiter.limit(lambda: current_app.config["RATE_LIMIT_REGISTER"], methods=["POST"])
 def register():
     """Register a new student account (never grants admin role publicly)."""
     if current_user.is_authenticated:
@@ -62,6 +63,7 @@ def register():
             form.email.errors.append("An account with this email already exists.")
             return render_template("auth/register.html", form=form), 400
 
+        session.clear()
         login_user(user)
         flash("Account created! Welcome to CampusConnect.", "success")
         return redirect(url_for("dashboard.index"))
@@ -70,6 +72,7 @@ def register():
 
 
 @auth_bp.route("/login", methods=["GET", "POST"])
+@limiter.limit(lambda: current_app.config["RATE_LIMIT_LOGIN"], methods=["POST"])
 def login():
     """Authenticate an existing student or admin account."""
     if current_user.is_authenticated:
@@ -91,6 +94,7 @@ def login():
             flash("This account has been deactivated. Contact an administrator.", "danger")
             return render_template("auth/login.html", form=form), 403
 
+        session.clear()
         login_user(user, remember=bool(form.remember_me.data))
         flash(f"Welcome back, {user.full_name}!", "success")
 
