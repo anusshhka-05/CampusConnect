@@ -1,0 +1,15 @@
+CampusConnect PostgreSQL migrations
+
+The versioned baseline creates the current Phase 0-6 schema in a new, empty
+PostgreSQL database. Configure FLASK_ENV=production, a strong SECRET_KEY,
+TRUSTED_HOSTS, and a DATABASE_URL with sslmode=require or stronger, then run:
+
+    flask --app app:create_app db upgrade
+
+Run this migration explicitly before starting a fresh hosted deployment. It
+does not import or modify the local SQLite database. Existing SQLite upgrades
+continue to use scripts/migrate_phase2.py, scripts/migrate_phase4.py, and
+scripts/migrate_phase6.py.
+
+The baseline refuses downgrade because dropping its tables could delete data.
+Back up and restore a verified database rather than downgrading it.

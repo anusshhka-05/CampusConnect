@@ -1,6 +1,8 @@
 # CampusConnect Database Schema
 
-This document describes the relational SQLite schema used in local development (compatible with PostgreSQL in production via SQLAlchemy).
+This document describes the relational schema used by CampusConnect. SQLite
+remains the local-development default; new hosted databases use PostgreSQL
+through SQLAlchemy and the `psycopg` driver.
 
 SQLite foreign key enforcement is enabled on every connection via `PRAGMA foreign_keys=ON` inside `app/__init__.py`.
 
@@ -46,6 +48,28 @@ Event category, registration URL, and event date inputs are validated by the app
 `content_reports.target_type` and `target_id` form a validated polymorphic reference; the target record is checked in the service layer because SQLite cannot express a foreign key across multiple target tables. `status` and `created_at` and target indexes support the filtered admin queue. Hiding changes only `is_moderated_hidden`; it does not delete a report, target, upload, or student record.
 
 Hidden content is omitted from student/public searches, direct pages, downloads, dashboards, and AI recommendations. Admin moderation views retain authorized access so content can be reviewed and restored.
+
+## Phase 7 PostgreSQL compatibility
+
+`migrations/versions/51cf50010ffa_initial_phase_0_6_schema.py` is the
+versioned Alembic baseline for a **new, empty PostgreSQL database**. Apply it
+with `flask --app app:create_app db upgrade` after configuring production
+secrets and a TLS-enabled `DATABASE_URL`. Repeating `upgrade` is safe; the
+baseline is intentionally not downgradeable because dropping its tables
+would delete application data.
+
+The Phase 2, 4, and 6 scripts above are SQLite-specific and remain the local
+upgrade path. The Phase 7 baseline does not migrate, attach, or modify the
+existing SQLite database. No SQLite-to-PostgreSQL data importer is included;
+any future transfer must be separately backed up, explicitly invoked, and
+validated before switching a hosted service to the imported database.
+
+Production resource uploads default to disabled because the free Render web
+filesystem is ephemeral. Local uploads remain enabled under the private
+`instance/uploads` directory. Hosted uploads can only be enabled when
+`RESOURCE_UPLOADS_PERSISTENT=true` is deliberately configured alongside a
+durable private storage volume. This phase adds no object-storage provider or
+database fields.
 
 ## Phase 2 SQLite Upgrade
 

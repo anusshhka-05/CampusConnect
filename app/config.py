@@ -12,9 +12,11 @@ from datetime import timedelta
 from pathlib import Path
 
 from dotenv import load_dotenv
+from sqlalchemy.exc import ArgumentError
+from sqlalchemy.engine import make_url
 
-# Ensure .env values are loaded before reading environment variables below.
-load_dotenv()
+if os.getenv("FLASK_ENV", "development").strip().lower() != "production":
+    load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 INSTANCE_DIR = BASE_DIR / "instance"
@@ -39,6 +41,41 @@ def _get_max_content_length() -> int:
     return max(1, mb) * 1024 * 1024
 
 
+def _get_bool_env(name: str, default: bool) -> bool:
+    value = os.getenv(name)
+    if value is None:
+        return default
+    normalized = value.strip().lower()
+    if normalized in {"1", "true", "yes", "on"}:
+        return True
+    if normalized in {"0", "false", "no", "off"}:
+        return False
+    raise ValueError(f"{name} must be set to true or false.")
+
+
+def _normalize_postgres_url(database_url: str) -> str:
+    try:
+        url = make_url(database_url)
+    except (ArgumentError, TypeError, ValueError) as error:
+        raise ValueError("DATABASE_URL is not a valid database URL.") from error
+
+    if url.get_backend_name() != "postgresql":
+        raise ValueError("Production DATABASE_URL must use PostgreSQL.")
+    if not url.username or not url.host or not url.database:
+        raise ValueError(
+            "Production DATABASE_URL must include a username, host, and database."
+        )
+    sslmode = str(url.query.get("sslmode", "")).lower()
+    if sslmode not in {"require", "verify-ca", "verify-full"}:
+        raise ValueError(
+            "Production DATABASE_URL must enable TLS with sslmode=require "
+            "or stronger."
+        )
+    return url.set(drivername="postgresql+psycopg").render_as_string(
+        hide_password=False
+    )
+
+
 class BaseConfig:
     """Shared settings inherited by all environments."""
 
@@ -52,6 +89,7 @@ class BaseConfig:
         f"sqlite:///{(INSTANCE_DIR / 'campusconnect.db').as_posix()}"
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True}
 
     # Session & cookie security defaults
     PERMANENT_SESSION_LIFETIME = timedelta(hours=12)
@@ -61,7 +99,9 @@ class BaseConfig:
     REMEMBER_COOKIE_SAMESITE = "Lax"
 
     # File upload settings (used in Phase 4)
-    UPLOAD_FOLDER = str(INSTANCE_DIR / "uploads")
+    UPLOAD_FOLDER = os.getenv("UPLOAD_FOLDER") or str(INSTANCE_DIR / "uploads")
+    RESOURCE_UPLOADS_ENABLED = True
+    RESOURCE_UPLOADS_PERSISTENT = True
     MAX_CONTENT_LENGTH = _get_max_content_length()
     ALLOWED_EXTENSIONS = {
         "pdf",
@@ -109,6 +149,15 @@ class DevelopmentConfig(BaseConfig):
     SESSION_COOKIE_SECURE = False
     REMEMBER_COOKIE_SECURE = False
 
+    @staticmethod
+    def init_app(app) -> None:
+        app.config["RESOURCE_UPLOADS_ENABLED"] = _get_bool_env(
+            "RESOURCE_UPLOADS_ENABLED", True
+        )
+        app.config["RESOURCE_UPLOADS_PERSISTENT"] = _get_bool_env(
+            "RESOURCE_UPLOADS_PERSISTENT", True
+        )
+
 
 class TestingConfig(BaseConfig):
     """Isolated settings for automated Pytest runs."""
@@ -116,12 +165,14 @@ class TestingConfig(BaseConfig):
     TESTING = True
     DEBUG = False
     SECRET_KEY = "test-secret-key-not-for-production"
-    SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
+    SQLALCHEMY_DATABASE_URI = os.getenv("TEST_DATABASE_URL") or "sqlite:///:memory:"
     WTF_CSRF_ENABLED = False
     RATELIMIT_ENABLED = False
     SESSION_COOKIE_SECURE = False
     REMEMBER_COOKIE_SECURE = False
     UPLOAD_FOLDER = str(BASE_DIR / "tests" / "_tmp_uploads")
+    RESOURCE_UPLOADS_ENABLED = True
+    RESOURCE_UPLOADS_PERSISTENT = True
 
 
 class ProductionConfig(BaseConfig):
@@ -131,6 +182,15 @@ class ProductionConfig(BaseConfig):
     TESTING = False
     SESSION_COOKIE_SECURE = True
     REMEMBER_COOKIE_SECURE = True
+    PREFERRED_URL_SCHEME = "https"
+    TRUST_PROXY_HEADERS = True
+    TRUSTED_HOSTS = [
+        host.strip()
+        for host in os.getenv("TRUSTED_HOSTS", "").split(",")
+        if host.strip()
+    ]
+    RESOURCE_UPLOADS_ENABLED = False
+    RESOURCE_UPLOADS_PERSISTENT = False
 
     @staticmethod
     def init_app(app) -> None:
@@ -146,6 +206,31 @@ class ProductionConfig(BaseConfig):
         if len(secret) < 16:
             raise ValueError(
                 "SECRET_KEY must be at least 16 characters long in production."
+            )
+        trusted_hosts = app.config.get("TRUSTED_HOSTS") or []
+        if not trusted_hosts or any(
+            not host or host == "*" or "/" in host or any(c.isspace() for c in host)
+            for host in trusted_hosts
+        ):
+            raise ValueError(
+                "TRUSTED_HOSTS must list exact production host names."
+            )
+
+        uploads_enabled = _get_bool_env("RESOURCE_UPLOADS_ENABLED", False)
+        uploads_persistent = _get_bool_env("RESOURCE_UPLOADS_PERSISTENT", False)
+        app.config["RESOURCE_UPLOADS_ENABLED"] = uploads_enabled
+        app.config["RESOURCE_UPLOADS_PERSISTENT"] = uploads_persistent
+
+        database_url = app.config.get("SQLALCHEMY_DATABASE_URI", "")
+        app.config["SQLALCHEMY_DATABASE_URI"] = _normalize_postgres_url(
+            database_url
+        )
+        if app.config["RESOURCE_UPLOADS_ENABLED"] and not app.config[
+            "RESOURCE_UPLOADS_PERSISTENT"
+        ]:
+            raise ValueError(
+                "Production uploads require persistent storage. Set "
+                "RESOURCE_UPLOADS_PERSISTENT=true only after configuring it."
             )
 
 

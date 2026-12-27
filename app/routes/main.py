@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from flask import Blueprint, jsonify, render_template
+from flask import Blueprint, current_app, jsonify, render_template
 from sqlalchemy import func, text
 
 from app.extensions import db
@@ -50,22 +50,23 @@ def index():
 
 @main_bp.route("/health")
 def health():
-    """Simple JSON health check that verifies database connectivity."""
+    """Return non-sensitive application readiness and database status."""
     try:
         db.session.execute(text("SELECT 1"))
         db_status = "connected"
         http_code = 200
     except Exception:
+        db.session.rollback()
+        current_app.logger.warning("Database health check failed.")
         db_status = "error"
-        http_code = 500
+        http_code = 503
 
     return (
         jsonify(
             {
                 "status": "ok" if db_status == "connected" else "error",
                 "app": "CampusConnect",
-                # Preserve the established API field for existing health checks.
-                "phase": 4,
+                "phase": 7,
                 "security_moderation_phase": 6,
                 "database": db_status,
             }

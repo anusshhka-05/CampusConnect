@@ -8,8 +8,14 @@
     <h1 class="h3 fw-bold mb-1">My Resource Uploads</h1>
     <p class="small text-body-secondary mb-0">Track review decisions for files you have shared.</p>
   </div>
+  {% if config.RESOURCE_UPLOADS_ENABLED %}
   <a class="btn btn-cc-primary" href="{{ url_for('resources.upload') }}">Upload Resource</a>
+  {% endif %}
 </div>
+
+{% if not config.RESOURCE_UPLOADS_ENABLED %}
+  <p class="alert alert-info" role="status">New resource uploads are temporarily disabled until persistent private storage is configured.</p>
+{% endif %}
 
 {% if resources %}
   <div class="cc-card overflow-hidden">
@@ -36,7 +42,9 @@
   <div class="cc-card cc-empty-state p-5">
     <i class="bi bi-cloud-arrow-up d-block mb-2"></i>
     <h2 class="h5 fw-bold">You have not uploaded any resources</h2>
+    {% if config.RESOURCE_UPLOADS_ENABLED %}
     <a class="btn btn-cc-primary" href="{{ url_for('resources.upload') }}">Upload Study Material</a>
+    {% endif %}
   </div>
 {% endif %}
 {% endblock %}

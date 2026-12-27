@@ -1,10 +1,31 @@
 # CampusConnect — Smart Student Ecosystem
 
-CampusConnect is a beginner-friendly, modular Flask web application designed to help college students manage internships, hackathon teams, academic resources, college events, and career guidance in one place.
+CampusConnect is a full-stack Flask application that brings internship
+discovery, application tracking, hackathon teams, study resources, college
+events, moderation, and privacy-aware career guidance together for students.
+It is built with a responsive purple interface, accessible navigation, and
+light/dark themes.
 
-> **Current Status:** Phases 0–6 are implemented. Phase 7 remains planned.
+> **Current Status:** Phases 0–7 are implemented. Render configuration is
+> prepared for review; no cloud service has been created or deployed.
 
-## Implemented (Phases 0–6)
+## Portfolio overview
+
+- **Backend:** Python, Flask application factory, SQLAlchemy, Flask-Login,
+  Flask-WTF/CSRF, Flask-Limiter, and Alembic migrations.
+- **Data:** SQLite for local development; PostgreSQL support for hosted
+  environments.
+- **Frontend:** Server-rendered Jinja templates, Bootstrap 5, Bootstrap
+  Icons, Chart.js, custom responsive CSS, and dark mode.
+- **AI:** Optional Gemini integration with per-request consent, minimized
+  context, sanitized Markdown, and a fully local fallback.
+- **Quality:** Automated regression/security tests and GitHub Actions CI.
+
+See the [architecture guide](docs/architecture.md) for component, data-flow,
+relationship, and security diagrams. The [deployment guide](docs/deployment.md)
+covers environment setup, migrations, backups, recovery, and hosting limits.
+
+## Implemented (Phases 0–7)
 
 ### Phase 0 — Foundation & Database
 - Flask application factory (`create_app`) in `app/__init__.py`
@@ -62,9 +83,15 @@ CampusConnect is a beginner-friendly, modular Flask web application designed to 
 - Adds a restrictive content-security policy with per-response script nonces, security headers, strong Flask-Login session protection, and existing global CSRF validation. Admin navigation and report controls use the existing responsive purple theme and dark mode.
 - `scripts/migrate_phase6.py` safely adds the moderation flags and `content_reports` table to existing SQLite databases. Back up `instance/campusconnect.db` before applying it; it is additive, idempotent, and checks row counts, foreign keys, and SQLite integrity.
 
-## Planned (Phase 7)
+### Phase 7 — Documentation & Deployment Preparation
+- Added architecture and deployment guides covering application boundaries, database relationships, Gemini privacy flow, production settings, migrations, backups, recovery, and troubleshooting.
+- Added a PostgreSQL Alembic baseline for new databases. Existing SQLite migration scripts and local records are unchanged; the baseline is non-downgradeable to avoid accidental table deletion.
+- Added a free-tier Render Blueprint using an external Neon PostgreSQL URL. Automatic deploys are off; no database is provisioned by the Blueprint.
+- Added production validation for TLS-enabled PostgreSQL URLs, strong secrets, exact trusted hosts, HTTPS proxy headers, secure cookies, and HSTS.
+- Added an interactive, one-time first-admin command with no built-in production password.
+- Local uploads remain enabled. Hosted uploads are disabled until persistent private storage is configured.
 
-- **Phase 7:** Full documentation, architecture guide, and Render deployment configuration (`render.yaml`)
+See [deployment.md](docs/deployment.md) before any hosting setup. The documented free service is for a fictional portfolio demo, not production data.
 
 ## Local Setup (Windows PowerShell)
 
@@ -101,7 +128,7 @@ CampusConnect is a beginner-friendly, modular Flask web application designed to 
    python scripts/seed_db.py
    ```
 
-   Migrations are safe to rerun. Phase 2, 4, and 6 helpers are SQLite-only and preserve existing records; the Phase 6 migration leaves all existing content visible by default.
+   Migrations are safe to rerun. Phase 2, 4, and 6 helpers are SQLite-only and preserve existing records; the Phase 6 migration leaves all existing content visible by default. Do not run demo seeding in production.
 
 5. **Run the server:**
 
@@ -116,6 +143,26 @@ CampusConnect is a beginner-friendly, modular Flask web application designed to 
    ```powershell
    pytest
    ```
+
+   CI is configured to validate the Render Blueprint, start Gunicorn on Linux,
+   and test the PostgreSQL baseline against an isolated PostgreSQL service.
+
+## Production and security notes
+
+- Local SQLite data stays local. PostgreSQL migrations create a fresh schema;
+  they do not transfer or modify the existing SQLite database.
+- Store production secrets in the hosting provider's secret manager. Never
+  commit `.env`, database files, backups, uploaded documents, or API keys.
+- Render Free storage is ephemeral. Resource uploads are disabled by default
+  in the supplied configuration; do not enable them without durable private
+  storage.
+- Gemini remains optional and requires explicit consent on each request. With
+  no key or consent, the assistant uses local guidance.
+- Free hosting can sleep, restart, and has limited availability. Do not use
+  this portfolio setup for real student records.
+- The PostgreSQL integration and Linux Gunicorn checks are configured in CI
+  but were not executed from this local Windows environment. No deployment
+  has been performed; see the deployment guide for the verification gate.
 
 ### Manual Phase 2 smoke test
 
@@ -160,6 +207,23 @@ CampusConnect is a beginner-friendly, modular Flask web application designed to 
 5. Confirm students receive `403` at `/admin/`, cannot perform moderation actions, and cannot submit without a valid CSRF token. Repeatedly submit a configured limited action to verify the branded `429` page.
 6. Test at desktop and narrow mobile widths. Toggle dark mode, verify the sidebar/offcanvas menu, accessible report labels, pagination, and escaped report text.
 7. Set optional environment limits such as `RATE_LIMIT_LOGIN=5 per minute` and `RATE_LIMIT_REPORT=5 per hour` in `.env`. They use process-local memory and reset when the app restarts; do not use them as shared multi-worker production storage.
+
+### Manual Phase 7 smoke test
+
+1. Follow [deployment.md](docs/deployment.md) to configure an isolated,
+   empty PostgreSQL database; do not point it at the local SQLite database.
+2. Run `flask --app app:create_app db upgrade` twice and verify the recorded
+   Alembic revision remains current. The baseline intentionally has no
+   destructive downgrade.
+3. Run `python scripts/create_admin.py --email admin@example.edu --name "CampusConnect Admin"`
+   in a trusted production environment. Confirm it prompts securely, refuses
+   weak passwords, and refuses a second administrator.
+4. Start the production WSGI command from `render.yaml` on Linux and verify
+   `/health` reports phase 7 and database connectivity without exposing
+   configuration values.
+5. Confirm hosted resource uploads are unavailable until persistent private
+   storage is explicitly configured. Check secure cookies, HTTPS behavior,
+   dark mode, and mobile layout.
 
 ## License
 

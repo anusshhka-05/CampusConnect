@@ -129,6 +129,8 @@ def mine():
 )
 def upload():
     """Validate and privately store one student upload pending admin review."""
+    if not current_app.config["RESOURCE_UPLOADS_ENABLED"]:
+        abort(404)
     _require_student()
     form = ResourceUploadForm()
     if form.validate_on_submit():

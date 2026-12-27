@@ -6,11 +6,15 @@
   <div class="d-flex gap-2">
     {% if current_user.is_authenticated and not current_user.is_admin %}
       <a class="btn btn-cc-outline" href="{{ url_for('resources.mine') }}">My Uploads</a>
+      {% if config.RESOURCE_UPLOADS_ENABLED %}
       <a class="btn btn-cc-primary" href="{{ url_for('resources.upload') }}"><i class="bi bi-cloud-arrow-up me-1"></i>Upload Resource</a>
+      {% endif %}
     {% elif current_user.is_authenticated and current_user.is_admin %}
       <a class="btn btn-cc-primary" href="{{ url_for('resources.pending') }}">Review Pending Uploads</a>
     {% else %}
+      {% if config.RESOURCE_UPLOADS_ENABLED %}
       <a class="btn btn-cc-primary" href="{{ url_for('auth.login') }}">Sign in to Upload</a>
+      {% endif %}
     {% endif %}
   </div>
 </div>
@@ -75,9 +79,15 @@
   <div class="cc-card cc-empty-state p-5">
     <i class="bi bi-folder2-open d-block mb-2"></i>
     <h2 class="h5 fw-bold">No approved resources found</h2>
+    {% if config.RESOURCE_UPLOADS_ENABLED %}
     <p class="small mb-3">Try a different search or subject, or share a resource for review.</p>
+    {% else %}
+    <p class="small mb-3">Try a different search or subject. Resource uploads are disabled until persistent private storage is configured.</p>
+    {% endif %}
     {% if current_user.is_authenticated and not current_user.is_admin %}
+      {% if config.RESOURCE_UPLOADS_ENABLED %}
       <a class="btn btn-cc-primary" href="{{ url_for('resources.upload') }}">Upload a Resource</a>
+      {% endif %}
     {% endif %}
   </div>
 {% endif %}

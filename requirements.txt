@@ -5,6 +5,7 @@ Flask-Login>=0.6.3,<0.7
 Flask-WTF>=1.2,<2.0
 WTForms>=3.1,<4.0
 Flask-Limiter>=3.8,<5.0
+Flask-Migrate>=4.0,<5.0
 
 # Environment Variables
 python-dotenv>=1.0,<2.0
@@ -15,5 +16,10 @@ httpx>=0.28.1,<1.0
 Markdown>=3.7,<4.0
 nh3>=0.2.18,<1.0
 
+# Production WSGI server and PostgreSQL driver
+gunicorn>=23.0,<24.0
+psycopg[binary]>=3.2,<4.0
+
 # Testing
 pytest>=8.0,<9.0
+PyYAML>=6.0,<7.0

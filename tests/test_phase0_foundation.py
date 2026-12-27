@@ -108,7 +108,7 @@ def test_health_endpoint_returns_ok(client):
     assert payload["status"] == "ok"
     assert payload["app"] == "CampusConnect"
     assert payload["database"] == "connected"
-    assert payload["phase"] == 4
+    assert payload["phase"] == 7
 
 
 def test_root_page_renders_homepage(client):

@@ -6,18 +6,15 @@ import os
 import secrets
 from pathlib import Path
 
-from dotenv import load_dotenv
-from flask import Flask, g, render_template
+from flask import Flask, g, render_template, request
 from flask_login import current_user
 from flask_wtf.csrf import CSRFError
 from sqlalchemy import Engine, event, func
 from werkzeug.exceptions import HTTPException
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app.config import CONFIG_BY_NAME
-from app.extensions import csrf, db, limiter, login_manager
-
-# Load variables from .env during local development (if present)
-load_dotenv()
+from app.extensions import csrf, db, limiter, login_manager, migrate
 
 
 @event.listens_for(Engine, "connect")
@@ -55,15 +52,25 @@ def create_app(config_name: str | None = None) -> Flask:
     def set_content_security_policy_nonce() -> None:
         g.content_security_policy_nonce = secrets.token_urlsafe(18)
 
-    # Ensure instance and upload folders exist
+    # Ensure the private local data folders exist only when uploads are enabled.
     Path(app.instance_path).mkdir(parents=True, exist_ok=True)
-    Path(app.config["UPLOAD_FOLDER"]).mkdir(parents=True, exist_ok=True)
+    if app.config["RESOURCE_UPLOADS_ENABLED"]:
+        Path(app.config["UPLOAD_FOLDER"]).mkdir(parents=True, exist_ok=True)
 
     # Initialize Flask extensions
     db.init_app(app)
+    migrate.init_app(app, db, compare_type=True)
     login_manager.init_app(app)
     csrf.init_app(app)
     limiter.init_app(app)
+
+    if app.config.get("TRUST_PROXY_HEADERS", False):
+        app.wsgi_app = ProxyFix(
+            app.wsgi_app,
+            x_for=1,
+            x_proto=1,
+            x_host=1,
+        )
 
     # Import models so SQLAlchemy registers every table before create_all()
     from app import models  # noqa: F401
@@ -235,6 +242,11 @@ def create_app(config_name: str | None = None) -> Flask:
             "https://cdn.jsdelivr.net; "
             "connect-src 'self'",
         )
+        if app.config.get("SESSION_COOKIE_SECURE") and request.is_secure:
+            response.headers.setdefault(
+                "Strict-Transport-Security",
+                "max-age=31536000; includeSubDomains",
+            )
         return response
 
     return app

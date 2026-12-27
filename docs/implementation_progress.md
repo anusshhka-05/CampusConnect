@@ -11,7 +11,7 @@ Last updated: 2026-12-27
 - [x] **Phase 4:** Study resources and events
 - [x] **Phase 5:** AI career assistant
 - [x] **Phase 6:** Security, moderation and UI polish
-- [ ] **Phase 7:** Documentation and deployment preparation
+- [x] **Phase 7:** Documentation, architecture, and deployment preparation
 
 ## Phase 0 — Completed Tasks
 
@@ -93,12 +93,29 @@ Last updated: 2026-12-27
 - Added the idempotent `scripts/migrate_phase6.py` migration with transactional schema changes, row-count checks, foreign-key checks, and SQLite integrity verification. A verified local backup was created before the existing database was migrated.
 - Added Phase 6 automated tests for authorization, all four report targets, duplicates, invalid/self/hidden reports, moderation/restore, hidden-content access, AI filtering, rate limits, CSRF, security headers, pagination, XSS escaping, migration integrity, and schema shape.
 
-## Pending Tasks
+## Phase 7 — Documentation, Architecture & Deployment Preparation
 
-- Phase 7: full architecture documentation and deployment preparation (`render.yaml`).
+- Added `docs/architecture.md` with component, request/data-flow, entity-relationship, security-boundary, and Gemini-consent diagrams.
+- Added `docs/deployment.md` with production variables, setup, PostgreSQL migrations, first-admin provisioning, backup/recovery, troubleshooting, and manual smoke tests.
+- Added Gunicorn, Flask-Migrate/Alembic, psycopg 3, and YAML validation dependencies; local SQLite remains the development default.
+- Added a versioned Phase 0–6 schema baseline for a new PostgreSQL database. It is idempotent and deliberately refuses destructive downgrade. Existing SQLite migration scripts and database records are unchanged.
+- Added a Render Free Blueprint using an external database URL, generated secret, exact trusted host, health route, disabled automatic deploys, and hosted uploads disabled. No cloud service was provisioned.
+- Production configuration now requires a strong secret, PostgreSQL over TLS, exact trusted hosts, secure cookies, HTTPS proxy handling, and durable storage before uploads can be enabled.
+- Added an interactive first-admin command with no built-in production credentials. Demo seeding remains blocked in production.
+- Updated `/health` to report phase 7 and return only non-sensitive connectivity status.
+- Extended CI with isolated PostgreSQL migration/integration checks and a Linux Gunicorn startup smoke test; added Phase 7 config, migration, admin, upload-safety, and deployment tests.
+- Local uploads, purple UI, responsive behavior, dark mode, Gemini consent, and local assistant fallback remain intact.
+
+## Deferred by approval
+
+- No Render/Neon service or cloud account was created; no deployment was performed.
+- No local SQLite records or upload files were exported or migrated.
+- No persistent hosted file-storage backend was added; hosted uploads remain disabled by default.
+- PostgreSQL integration and Linux Gunicorn smoke jobs are configured in CI but have not been run remotely.
 
 ## Test Results
 
+- Full suite: **103 passed, 2 skipped** (105 collected; Python 3.14.3, pytest 8.4.2). The only warning is the pre-existing third-party Gemini SDK deprecation notice.
 - `pytest` (all Phase 0–6 suites): **83 passed** (Python 3.14.3, pytest 8.4.2; one third-party SDK deprecation warning).
   - Phase 0 foundation: **13/13 passed**; Phase 1 auth/profile/dashboard: **13/13 passed**.
   - Phase 2 internship portal/tracker: **6/6 passed**; Phase 3 team finder: **11/11 passed**.
@@ -110,10 +127,15 @@ Last updated: 2026-12-27
 - Reinitialization test preserves existing team and membership rows; local database smoke test returned `200` for `/teams/`, a team detail, and `/health` with the database connected.
 - Phase 4 migration applied to the local SQLite database: 0 resource rows and all 3 event rows preserved; foreign-key check clean. Application startup and `/health`, `/resources/`, and `/events/` returned `200`.
 - Phase 6 migration applied and rerun idempotently after a verified backup. Existing counts remained unchanged (4 users, 2 teams, 4 team memberships, 1 resource, 4 internships, 4 events); hidden flags defaulted false, reports started at 0, and integrity/foreign-key checks passed. Existing record values were compared against the backup.
+- Phase 7 setup/config/admin/deployment tests: **20 passed**. The two PostgreSQL integration tests were **skipped** because no local PostgreSQL service is available; PostgreSQL-dialect migration SQL compiled offline. The actual PostgreSQL job and Linux Gunicorn smoke job remain configured in CI but have not run remotely.
+- Applied the new baseline twice to an isolated SQLite database; both upgrades succeeded, `flask db check` found no model/schema differences, and SQLite integrity was `ok`. Compared the existing local SQLite database with the preserved pre-Phase-6 backup: records matched, integrity was `ok`, and there were no foreign-key errors. No project database was modified by Phase 7.
+- Isolated browser smoke checks passed for student login/dashboard, resource browsing, `/health` phase 7, dark-mode toggle, and a 375px viewport without horizontal overflow. Checks used fictional test data and an isolated database.
+- `render.yaml` and GitHub Actions workflow both parsed successfully; `git diff --check` passed. `.env`, local databases/backups, upload directories, and virtual environments are ignored and none are tracked.
 
 ## Known Limitations
 
 - Bootstrap 5, Bootstrap Icons, and Chart.js load from jsDelivr CDN; offline browsers will still see readable layout via local `style.css` without CDN icons/charts.
 - Gemini free-tier availability/quotas and eligible model IDs can change. The provider's current free tier may use prompts/responses to improve its products; the UI discloses this and requires consent per request. Career roadmaps use a 2,048-token response budget; outputs marked truncated fall back locally.
 - Flask-Limiter uses process-local memory storage: counters reset on restart and are not shared across multiple workers. A shared production deployment should configure a free shared store before scaling out.
-- `gunicorn` and a PostgreSQL driver will be added in Phase 7 alongside `render.yaml`.
+- PostgreSQL integration and Linux Gunicorn startup have not been executed locally; the Windows environment has no PostgreSQL server and Gunicorn is Unix-only. Run the configured CI jobs before any deployment.
+- Hosted uploads remain disabled because persistent private storage is intentionally deferred. No external service was provisioned and no deployment was performed.
