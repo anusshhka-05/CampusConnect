@@ -238,7 +238,9 @@ def test_render_blueprint_uses_free_plan_and_external_database():
     env_vars = {item["key"]: item for item in web_service["envVars"]}
     assert env_vars["SECRET_KEY"]["generateValue"] is True
     assert env_vars["DATABASE_URL"]["sync"] is False
+    assert env_vars["TRUSTED_HOSTS"]["value"] == "campusconnect-rvs0.onrender.com"
     assert env_vars["RESOURCE_UPLOADS_ENABLED"]["value"] == "false"
+    assert env_vars["RESOURCE_UPLOADS_PERSISTENT"]["value"] == "false"
     assert not any(item["type"] == "postgres" for item in blueprint["services"])
 
 

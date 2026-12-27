@@ -17,7 +17,7 @@ services:
       - key: DATABASE_URL
         sync: false
       - key: TRUSTED_HOSTS
-        value: campusconnect.onrender.com
+        value: campusconnect-rvs0.onrender.com
       - key: RESOURCE_UPLOADS_ENABLED
         value: "false"
       - key: RESOURCE_UPLOADS_PERSISTENT
